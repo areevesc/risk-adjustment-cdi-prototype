@@ -1,6 +1,7 @@
 import { Download, SlidersHorizontal } from "lucide-react";
 import { useMemo } from "react";
 import { useAppState } from "../../state/AppState";
+import { toCsv } from "../../domain/csv";
 import { getGeneratedExports } from "../../domain/selectors";
 import { Button, Panel, StatusChip } from "../../ui/Primitives";
 import type { ExportRecord, RecommendationMode } from "../../domain/types";
@@ -85,12 +86,6 @@ function ExportSection({ title, records, seeded = false }: { title: string; reco
       </div>
     </section>
   );
-}
-
-function toCsv(rows: Record<string, string | number>[]) {
-  if (rows.length === 0) return "No rows";
-  const headers = Object.keys(rows[0]);
-  return [headers.join(","), ...rows.map((row) => headers.map((header) => JSON.stringify(row[header] ?? "")).join(","))].join("\n");
 }
 
 function download(filename: string, content: string) {
