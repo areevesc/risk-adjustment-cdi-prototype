@@ -1,16 +1,11 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { HashRouter } from "react-router-dom";
-import { App } from "./App";
-import { AppStateProvider } from "./state/AppState";
-import "./styles.css";
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './styles/base.css'
+import './styles/shell.css'
+import './styles/queue.css'
+import './styles/review.css'
+import './styles/workspace.css'
+import './styles/insights.css'
+import './styles/intake.css'
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <HashRouter>
-      <AppStateProvider>
-        <App />
-      </AppStateProvider>
-    </HashRouter>
-  </React.StrictMode>
-);
+createRoot(document.getElementById('root')!).render(<App />)

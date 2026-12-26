@@ -1,0 +1,371 @@
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--sidebar);
+  background: var(--navy);
+  color: #f8faff;
+  padding: 0 15px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #334969 transparent;
+}
+.logo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(22px, 3.15vh, 34px) 13px clamp(28px, 4.9vh, 49px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 1.88rem;
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.brand img {
+  width: 37px;
+  height: 37px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.sidebar nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(22px, 4vh, 42px);
+}
+.navgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.navtitle {
+  font-size: 0.75rem;
+  font-weight: 630;
+  line-height: 1.2;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: #a4b6d0;
+  padding: 0 13px 11px;
+}
+.navgroup button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  gap: 13px;
+  font-size: clamp(0.925rem, 1.045vw, 1.032rem);
+  color: #e2eaf7;
+  letter-spacing: -0.007em;
+  white-space: nowrap;
+  font-weight: 465;
+  padding: 10px 13px;
+  border-radius: 9px;
+}
+.navgroup button svg {
+  color: #c4d3ec;
+}
+.navgroup button[aria-current] {
+  color: white;
+  background: var(--blue);
+  font-weight: 600;
+}
+.navgroup button[aria-current] svg {
+  color: white;
+}
+.navgroup button b {
+  margin-left: auto;
+  font-size: 0.86rem;
+  color: #d7e2fa;
+  font-weight: 530;
+}
+.navgroup button:not([aria-current]):hover,
+.profile:hover {
+  background: #1b2e49;
+  color: white;
+}
+.navgroup.Account {
+  margin-top: auto;
+  padding-bottom: 18px;
+}
+.profile {
+  display: flex;
+  margin: 0 3px 12px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+  border-top: 1px solid #34445d;
+  padding: 20px 5px 11px;
+  text-align: left;
+}
+.profile-copy {
+  min-width: 0;
+  flex: 1;
+}
+.profile strong,
+.profile small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile strong {
+  font-size: 0.925rem;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+}
+.profile small {
+  color: #b1bfd8;
+  font-size: 0.8125rem;
+  margin-top: 1px;
+}
+.avatar {
+  height: 40px;
+  width: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: #163b8c;
+  background: #e5efff;
+}
+.avatar-Auditor {
+  color: #165748;
+  background: #dff5ee;
+}
+.avatar-Manager {
+  background: #f0e6ff;
+  color: #62389d;
+}
+.avatar-Administrator {
+  background: #ffe3d1;
+  color: #8e3c21;
+}
+.profile .avatar {
+  width: 42px;
+  height: 42px;
+}
+.mobile-header,
+.close-menu.button,
+.shade {
+  display: none;
+}
+.compact {
+  --sidebar: 70px;
+}
+.compact .sidebar {
+  padding: 0 11px;
+}
+.compact .logo-row {
+  padding: 18px 0 32px;
+  justify-content: center;
+}
+.compact
+  .sidebar
+  :is(.navtitle, .brand span, .navgroup button span, .navgroup b, .profile-copy, .profile > svg) {
+  display: none;
+}
+.compact .sidebar .navgroup button,
+.compact .profile {
+  justify-content: center;
+  padding-inline: 0;
+}
+.compact .profile .avatar {
+  width: 36px;
+  height: 36px;
+}
+@media (max-height: 735px) {
+  .sidebar .logo-row {
+    padding-block: 18px 22px;
+  }
+  .sidebar nav {
+    gap: 18px;
+  }
+  .navgroup {
+    gap: 2px;
+  }
+  .navgroup button {
+    min-height: 39px;
+    padding-block: 8px;
+  }
+  .navgroup.Account {
+    padding-bottom: 10px;
+  }
+  .profile {
+    padding-block: 12px 5px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1160px) {
+  :root {
+    --sidebar: 69px;
+  }
+  .sidebar {
+    padding: 0 10px;
+  }
+  .logo-row {
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .sidebar :is(.navtitle, .brand span, .navgroup button span, .navgroup b, .profile-copy, .profile > svg) {
+    display: none;
+  }
+  .sidebar .navgroup button,
+  .profile {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .profile .avatar {
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (max-width: 900px) {
+  .app,
+  .compact {
+    --sidebar: 0px;
+  }
+  .sidebar {
+    display: none;
+    max-width: 86vw;
+  }
+  .drawer-open .sidebar {
+    display: flex;
+    width: 254px;
+    padding: 0 15px;
+  }
+  .drawer-open .sidebar .logo-row {
+    justify-content: space-between;
+    padding: 24px 12px 32px;
+  }
+  .drawer-open
+    .sidebar
+    :is(.navtitle, .brand span, .navgroup button span, .navgroup b, .profile-copy, .profile > svg) {
+    display: block;
+  }
+  .drawer-open .sidebar .navgroup button,
+  .drawer-open .profile {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px var(--space);
+    height: 58px;
+    background: var(--navy);
+    color: white;
+  }
+  .mobile-header .brand {
+    font-size: 1.26rem;
+    gap: 7px;
+  }
+  .mobile-header .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .mobile-header .button,
+  .close-menu.button {
+    display: inline-flex;
+    color: white;
+    background: transparent;
+  }
+  .mobile-header .button {
+    margin-left: -9px;
+    width: 36px;
+  }
+  .mobile-header .button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .mobile-profile {
+    margin-left: auto;
+  }
+  .mobile-profile .avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.75rem;
+  }
+  .shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #08132980;
+    backdrop-filter: blur(2px);
+    z-index: 29;
+  }
+  body:has(.drawer-open) {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1440px) and (min-height: 800px) {
+  .app:not(.compact) {
+    --sidebar: clamp(232px, 15.3vw, 246px);
+  }
+  .app:not(.compact) .sidebar {
+    padding-inline: 16px;
+  }
+  .brand {
+    font-size: 2.03rem;
+    gap: 13px;
+  }
+  .brand img {
+    width: 41px;
+    height: 41px;
+  }
+  .logo-row {
+    padding-bottom: 41px;
+  }
+  .navtitle {
+    font-size: 0.84rem;
+    letter-spacing: 0.068em;
+  }
+  .navgroup button {
+    font-size: 1.055rem;
+    min-height: 47px;
+    gap: 15px;
+  }
+  .navgroup button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .profile {
+    margin-inline: 0;
+    padding-inline: 2px;
+    gap: 9px;
+    margin-bottom: clamp(15px, 3.5vh, 44px);
+    padding-top: 23px;
+  }
+  .profile .avatar {
+    width: 48px;
+    height: 48px;
+  }
+  .profile strong {
+    font-size: 1rem;
+  }
+  .profile small {
+    font-size: 0.875rem;
+  }
+  .compact {
+    --sidebar: 82px;
+  }
+  .compact .logo-row {
+    padding-block: 24px 50px;
+  }
+  .compact .sidebar {
+    padding-inline: 15px;
+  }
+  .compact .profile .avatar {
+    width: 45px;
+    height: 45px;
+  }
+}

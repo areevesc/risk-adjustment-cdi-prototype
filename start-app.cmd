@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-echo Starting Risk Adjustment CDI Prototype...
+echo Starting Aster CDI...
 echo.
 
 if not exist node_modules (

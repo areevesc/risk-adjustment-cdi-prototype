@@ -1,0 +1,48 @@
+# Scoring and review rules
+
+## What the numbers mean
+
+The app uses the **2026 CMS-HCC V28 community non-dual aged** model. Both service-year views use this same reference for comparison. This is a raw score simulation for ages 65 through 115 at February 1, 2026, without original disability. No normalization, coding intensity adjustment, payment blend, capitation rate or dollar projection is applied.
+
+The TypeScript engine maps each diagnosis to all applicable payment HCCs, applies supported age and sex edits, removes duplicates and subordinate categories, and includes the demographic factor, diagnosis interactions and count increments. Each input factor is stored in thousandths. Diagnosis-level validation and correct clinical interpretation remain the reviewer's responsibility.
+
+| Measure | Interpretation |
+| --- | --- |
+| Baseline | Original eligible claim diagnoses plus demographics |
+| Closed clinical | Clinical component of current claims, including staged changes, after hierarchy and interactions |
+| Total | Closed clinical plus demographic RAF |
+| Open | Difference between the all-supported scenario and total. Includes unresolved opportunities and prospective questions until follow-up closes. A proposed code change is modeled only in this scenario. |
+| Category amounts | Separate marginal scenarios against the baseline. A questioned claim shows the effect of its removal. Interactions can overlap, so category amounts cannot be summed. |
+| Audit pass rate | Passes divided by passes plus returns. Resolved escalation questions are excluded. |
+| AI agreement | Latest explicit actions matching visible simulated suggestions divided by decisions where a suggestion was shown. Hidden and automatic decisions are excluded. |
+| Review activity | Unique completed charts by signing date. A completed chart waiting on audit stays counted until returned. An auditor's personal view uses audited charts. |
+
+The demographic, closed, open and total fields support both sums and per-member averages. Report filters constrain the cohort. The activity range changes the plotted interval. It does not shrink the annual cohort used for the totals.
+
+## Review controls
+
+- A validated claim requires linked support on the service date from a signed, face-to-face note with eligible service and provider flags. The supplied data marks these flags. The demo does not verify external credentials, signatures or billing records.
+- A deletion requires confirmation of calendar-year review. Other supporting documentation in the year protects matching diagnoses or categories. Acute diagnoses cannot be carried forward.
+- Three eligible manual validations close remaining fully covered instances by rule. One accepted addition suppresses duplicate opportunities. These are workflow assumptions from the design brief. They do not certify documentation on another encounter. Rule outcomes never create additional export lines.
+- Current-year unsupported claims may prompt a prospective question. A disagreement can mark a condition resolved, request clarification or route the exception to audit. Prior-year prospective actions are blocked.
+- Historical evidence is limited to the review year and the three preceding calendar years. An active historical diagnosis, a lab or a medication alone cannot justify a claim addition. Current assessment and documentation are necessary.
+- A later visit cannot establish an earlier service date. Queries remain draft or simulated. A response does not post a diagnosis. Non-payment findings are kept in a separate export list.
+- A returned audit preserves the prior decision snapshot. Corrected work must be completed again. Exported work is protected from new edits in this simulation.
+
+## Independent model comparison
+
+Download the **2026 final Python model software** and **2026 final ICD-10-CM mappings** from [CMS](https://www.cms.gov/medicare/payment/medicare-advantage-rates-statistics/risk-adjustment/2026-model-software-icd-10-mappings). Use the CMS_HCC_v28_2026_T_package_v3 archive from the Python bundle. Rebuild the bundled tables only if refreshing this exact reference.
+
+```sh
+python scripts/extract-model.py /path/to/python-bundle.zip /path/to/mappings.zip
+```
+
+Extract the inner V28 Python archive to its own folder and install the software requirements in an isolated Python environment. Pass the directory containing the software folder to this command.
+
+```sh
+node scripts/verify-model.mjs /path/to/extracted-v28
+```
+
+The comparison runs the downloaded CMS transformation independently and checks SCORE_COMMUNITY_NA against the TypeScript implementation. The 266 cases cover the original claims and full diagnosis sets for all 92 training records, specific sex and hierarchy cases, and 72 deterministic combinations across the mapping table. All 266 matched in release testing. This is limited numerical validation of this segment.
+
+Additional guidance comes from the [FY 2026 official ICD-10-CM coding guidelines](https://www.cms.gov/files/document/fy-2026-icd-10-cm-coding-guidelines.pdf) and the [AHIMA and ACDIS query practice brief](https://ahima.org/media/51ufzhgl/20221212_acdis_practice-brief.pdf). Confirm current governing materials with clinical, coding and compliance leads before operational use.

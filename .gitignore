@@ -8,3 +8,9 @@ _plan_docx_render/
 .env.*
 *.log
 .DS_Store
+
+.openai/
+.wrangler/
+playwright-report/
+test-results/
+.sites-runtime/

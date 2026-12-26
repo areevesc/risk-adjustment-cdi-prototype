@@ -1,0 +1,125 @@
+.intake-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(295px, 1fr);
+  gap: clamp(22px, 2.5vw, 50px);
+  padding: 26px;
+}
+.intake-side {
+  justify-content: center;
+  padding: 10px 10px 10px 0;
+  gap: 20px;
+}
+.intake-side h3 {
+  font-size: 1.12rem;
+}
+.intake-side p {
+  margin-top: 5px;
+  max-width: 48ch;
+  font-size: 0.895rem;
+}
+.intake-side .select {
+  width: 100%;
+}
+.sample-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sample-actions .button {
+  flex: auto;
+}
+.dropzone,
+.feed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 20px;
+  background: #f9fbff;
+  border: 1.5px dashed #b9cbea;
+  border-radius: 12px;
+  text-align: center;
+}
+.dropzone p,
+.feed-card p {
+  color: var(--muted);
+  font-size: 0.935rem;
+  max-width: 47ch;
+}
+.dropzone.dropping {
+  background: #eaf2ff;
+  border-color: var(--blue);
+}
+.intake-icon {
+  width: 55px;
+  height: 55px;
+  background: #e9f1ff;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  margin-bottom: 4px;
+}
+.intake-icon.running {
+  background: #ddf7ec;
+  color: var(--green);
+}
+.dropzone .button,
+.feed-card > .inline {
+  margin-top: 6px;
+}
+.intake-warning {
+  border-top: 1px solid var(--stroke);
+  padding: 16px 25px;
+  display: flex;
+  gap: 10px;
+  font-size: 0.865rem;
+  color: var(--muted);
+}
+.intake-warning svg {
+  color: var(--blue);
+  margin-top: 2px;
+}
+.intake-grid + [role='alert'] {
+  padding: 0 25px 20px;
+}
+@media (max-width: 920px) {
+  .intake-grid {
+    padding: 17px;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(262px, 1fr);
+  }
+  .intake-side {
+    padding-right: 0;
+  }
+  .sample-actions .button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 710px) {
+  .intake-grid {
+    grid-template-columns: auto;
+  }
+  .dropzone,
+  .feed-card {
+    padding: 23px 12px;
+    gap: 9px;
+  }
+  .intake-warning {
+    padding: 14px;
+  }
+  .intake-side {
+    gap: 14px;
+    padding: 0;
+  }
+  .feed-card > .inline {
+    justify-content: center;
+  }
+  .intake-side h3 {
+    font-size: 1.03rem;
+  }
+  .panel-title .search {
+    min-width: min(100%, 230px);
+  }
+}

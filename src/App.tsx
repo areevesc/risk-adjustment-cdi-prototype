@@ -1,147 +1,97 @@
-import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, useRef } from "react";
-import type { ElementType, ReactNode } from "react";
-import { BarChart3, ClipboardList, Database, FileCheck2, LineChart, Settings, ShieldCheck, Users } from "lucide-react";
-import { useAppState } from "./state/AppState";
-import { Button, StatusChip } from "./ui/Primitives";
-import { canAccessRoute, getFirstPermittedRoute, getRouteDenialMessage, routePathByKey, type AppRouteKey } from "./domain/auth";
+import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { Shell } from './ui/Shell'
+const ReviewPage = lazy(() => import('./features/Review').then((m) => ({ default: m.ReviewPage })))
+import { Queue } from './features/Queue'
+const FollowUp = lazy(() => import('./features/FollowUp').then((m) => ({ default: m.FollowUp })))
+const Exports = lazy(() => import('./features/Exports').then((m) => ({ default: m.Exports })))
+const Imports = lazy(() => import('./features/Imports').then((m) => ({ default: m.Imports })))
+const Help = lazy(() => import('./features/Help').then((m) => ({ default: m.Help })))
+const Settings = lazy(() => import('./features/Settings').then((m) => ({ default: m.Settings })))
+const Insights = lazy(() => import('./features/Insights').then((m) => ({ default: m.Insights })))
+const Audits = lazy(() => import('./features/Audits').then((m) => ({ default: m.Audits })))
+import { Button, Empty } from './ui/primitives'
+import { useWorkspace, WorkspaceProvider, allowed } from './session'
 
-const LoginPage = lazy(() => import("./features/login/LoginPage").then((module) => ({ default: module.LoginPage })));
-const QueuePage = lazy(() => import("./features/queue/QueuePage").then((module) => ({ default: module.QueuePage })));
-const MyStatsPage = lazy(() => import("./features/stats/MyStatsPage").then((module) => ({ default: module.MyStatsPage })));
-const ReviewPage = lazy(() => import("./features/review/ReviewPage").then((module) => ({ default: module.ReviewPage })));
-const AuditPage = lazy(() => import("./features/audit/AuditPage").then((module) => ({ default: module.AuditPage })));
-const ManagerPage = lazy(() => import("./features/dashboard/ManagerPage").then((module) => ({ default: module.ManagerPage })));
-const AdminPage = lazy(() => import("./features/admin/AdminPage").then((module) => ({ default: module.AdminPage })));
-
-const navItems: { route: AppRouteKey; label: string; icon: ElementType }[] = [
-  { route: "login", label: "Login", icon: ShieldCheck },
-  { route: "queue", label: "Work Queue", icon: ClipboardList },
-  { route: "stats", label: "My Stats", icon: LineChart },
-  { route: "audit", label: "Audit", icon: FileCheck2 },
-  { route: "manager", label: "Manager", icon: BarChart3 },
-  { route: "admin", label: "Admin", icon: Settings }
-];
-
-export function App() {
-  const { currentUser, resetDemo } = useAppState();
-  const location = useLocation();
-  const state = location.state as { authMessage?: string } | null;
-  const lastPathname = useRef(location.pathname);
-
-  useEffect(() => {
-    if (lastPathname.current !== location.pathname) {
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-      lastPathname.current = location.pathname;
+function Content() {
+  const { actor, year, scope, screen, switcher, go } = useWorkspace()
+  function page() {
+    if (!allowed(screen.page, actor))
+      return (
+        <Empty title="Manager access required">
+          <p>Use a manager or administrator account to open this area.</p>
+          <Button onClick={() => (scope ? go('queue') : switcher(screen.page))}>
+            {scope ? 'Work queue' : 'Switch role'}
+          </Button>
+        </Empty>
+      )
+    switch (screen.page) {
+      case 'review':
+        return <ReviewPage />
+      case 'follow-up':
+        return <FollowUp />
+      case 'imports':
+        return <Imports />
+      case 'help':
+        return <Help />
+      case 'settings':
+        return <Settings />
+      case 'exports':
+        return <Exports />
+      case 'team':
+        return <Insights team />
+      case 'stats':
+        return <Insights />
+      case 'audits':
+        return <Audits />
+      default:
+        return <Queue />
     }
-  }, [location.pathname]);
-
-  if (location.pathname === "/") return <Navigate to="/login" replace />;
-
+  }
   return (
-    <div className="app-shell">
-      <aside className="sidebar" aria-label="Main navigation">
-        <div className="brand">
-          <div className="brand-mark">RA</div>
-          <div>
-            <strong>Risk/CDI</strong>
-            <span>Prototype</span>
+    <Shell>
+      <Suspense
+        fallback={
+          <div className="loading" role="status">
+            Opening workspace…
           </div>
-        </div>
-        <nav>
-          {navItems
-            .filter((item) => canAccessRoute(currentUser, item.route))
-            .map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink key={item.route} to={routePathByKey[item.route]}>
-                  <Icon size={18} />
-                  {item.label}
-                </NavLink>
-              );
-            })}
-        </nav>
-        <div className="sidebar-footer">
-          <StatusChip tone="info">{currentUser.primaryRole}</StatusChip>
-          <strong>{currentUser.name}</strong>
-          <Button variant="ghost" onClick={resetDemo}>
-            <Database size={16} />
-            Reset demo
+        }
+      >
+        <div key={scope + actor.id + year}>{page()}</div>
+      </Suspense>
+    </Shell>
+  )
+}
+class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <div className="splash">
+          <h2>Unable to open this view</h2>
+          <p className="muted">Check your connection and allow browser storage, then reload the workspace.</p>
+          <Button
+            variant="primary"
+            onClick={() => {
+              window.location.hash = '#/queue'
+              window.location.reload()
+            }}
+          >
+            Reload workspace
           </Button>
         </div>
-      </aside>
-      <main className="main-shell">
-        <header className="topbar">
-          <h1>Risk Adjustment Coding/CDI</h1>
-          <div className="topbar-meta">
-            <Users size={18} />
-            <span>{currentUser.name}</span>
-          </div>
-        </header>
-        {state?.authMessage ? <div className="auth-banner">{state.authMessage}</div> : null}
-        <Suspense fallback={<div className="route-loading" role="status">Loading workspace…</div>}>
-          <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/queue"
-            element={
-              <ProtectedRoute route="queue">
-                <QueuePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/review/:reviewId"
-            element={
-              <ProtectedRoute route="review">
-                <ReviewPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/stats"
-            element={
-              <ProtectedRoute route="stats">
-                <MyStatsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/audit"
-            element={
-              <ProtectedRoute route="audit">
-                <AuditPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/manager"
-            element={
-              <ProtectedRoute route="manager">
-                <ManagerPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute route="admin">
-                <AdminPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </Suspense>
-      </main>
-    </div>
-  );
-}
-
-function ProtectedRoute({ route, children }: { route: AppRouteKey; children: ReactNode }) {
-  const { currentUser } = useAppState();
-  if (!canAccessRoute(currentUser, route)) {
-    return <Navigate to={getFirstPermittedRoute(currentUser)} replace state={{ authMessage: getRouteDenialMessage(route) }} />;
+      )
+    return this.props.children
   }
-  return <>{children}</>;
+}
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <WorkspaceProvider>
+        <Content />
+      </WorkspaceProvider>
+    </ErrorBoundary>
+  )
 }

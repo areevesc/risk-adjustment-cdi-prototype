@@ -1,679 +1,244 @@
-export type Role = "Administrator" | "Manager" | "Auditor" | "CDI/Coder";
-export type ReviewType = "Retrospective" | "Concurrent" | "Prospective";
-export type WorkflowStatus =
-  | "Available"
-  | "In Progress"
-  | "Pended"
-  | "Awaiting Review"
-  | "Rework Required"
-  | "Completed"
-  | "Under Audit"
-  | "Audit Complete";
-export type QueueType =
-  | "CDI/Coder Queue"
-  | "Auditor Queue"
-  | "Manager Review Queue"
-  | "Prospective Review Queue";
-export type Category = "validated" | "potentialDelete" | "potentialAddition" | "prospective";
-export type ProspectiveSubtype = "recapture" | "suspect";
-export type ConditionWorkflow = "codesOnClaim" | "codesNotOnClaim" | "prospective";
-export type ConditionPersistence = "chronic" | "acute" | "resolved" | "historical" | "unknown";
-export type ReviewContext = "retrospective" | "scheduledUpcomingVisit" | "noUpcomingVisit";
-export type ConditionDecision = "validate" | "delete" | "addToClaim" | "dismiss" | "changeCode" | "prepareProviderQuery";
-export type RoutingOutcome =
-  | "none"
-  | "providerQueryTask"
-  | "prospectiveHold"
-  | "additionExport"
-  | "deletionExport"
-  | "exceptionRouting";
-export type ConditionResolutionState = "open" | "staged" | "resolved";
-export type RecommendationMode = "simulated" | "rules" | "hidden";
-export type RecommendationSource = "rules" | "seeded";
-export type RecommendationAction =
-  | "Validate"
-  | "Delete"
-  | "Send to Prospective"
-  | "Add to Claim"
-  | "Disagree"
-  | "Yes"
-  | "No"
-  | "Change";
-export type RuleOutcomeSource = "user-selected" | "rule-resolved" | "rule-suppressed" | "auditor-selected";
-export type RuleGeneratedOutcomeSource = Extract<RuleOutcomeSource, "rule-resolved" | "rule-suppressed">;
-export type RuleSeverity = "info" | "warning" | "blocking";
-export type DisagreeReason =
-  | "Not Enough MEAT"
-  | "Condition Resolved"
-  | "Conflicting Evidence"
-  | "Other";
-export type DocumentationIssue =
-  | "Not risk eligible CPT source"
-  | "Not risk eligible provider type"
-  | "Not a face-to-face service"
-  | "Invalid or missing provider signature"
-  | "Provider education"
-  | "Other documentation issue";
-export type DownstreamTaskType =
-  | "Provider Query"
-  | "Prospective CDI Review"
-  | "Addition to Claim"
-  | "Deletion"
-  | "Auditor Exception"
-  | "Manager Exception"
-  | "Provider Education"
-  | "Scheduling Outreach";
-export type DownstreamTaskStatus = "Open" | "In Progress" | "Completed" | "Cancelled";
-export type DownstreamTaskQueue =
-  | "Provider Query Queue"
-  | "Prospective Review Queue"
-  | "Auditor Queue"
-  | "Manager Review Queue"
-  | "Provider Education Queue"
-  | "Scheduling Outreach Queue"
-  | "Export List";
-export type AssignmentMode = "Coverage" | "Permanent reassignment";
-export type AuditSelectionSource = "manual" | "deterministic-sample";
-export type OutreachStatus = "Scheduled" | "Needed" | "Open" | "In Progress" | "Completed" | "Not Needed";
-
-export interface User {
-  id: string;
-  name: string;
-  roles: Role[];
-  primaryRole: Role;
-  teamId: string;
-  defaultClinicIds: string[];
+export const buckets = ['validated', 'delete', 'add', 'cdi'] as const
+export type Bucket = (typeof buckets)[number]
+export const bucketLabels: Record<Bucket, string> = {
+  validated: 'Validated',
+  delete: 'Potential delete',
+  add: 'Potential addition',
+  cdi: 'CDI recapture',
 }
-
-export interface Team {
-  id: string;
-  name: string;
-  managerId: string;
+export const bucketDescriptions: Record<Bucket, string> = {
+  validated: 'On an eligible claim with supporting documentation. Confirm the evidence.',
+  delete: 'On a claim with incomplete or conflicting support. Check the full year before deletion.',
+  add: 'Not captured on the claim. Review current-year evidence and source eligibility.',
+  cdi: 'Recapture and suspect conditions for provider review. Prior history alone cannot establish a diagnosis.',
 }
-
-export interface Clinic {
-  id: string;
-  name: string;
-  defaultAssigneeId: string;
+export const defaultYear = 2026
+export const snapshotDay = '2026-12-26'
+export const roles = ['CDI Coder', 'Auditor', 'Manager', 'Administrator'] as const
+export type Role = (typeof roles)[number]
+export type Staff = { id: string; name: string; role: Role; disabled?: boolean; demo?: boolean }
+export const profiles: Staff[] = [
+  { id: 'sarah', name: 'Sarah Chen', role: 'CDI Coder' },
+  { id: 'marcus', name: 'Marcus Lee', role: 'CDI Coder' },
+  { id: 'sofia', name: 'Sofia Patel', role: 'CDI Coder' },
+  { id: 'jordan', name: 'Jordan Walker', role: 'CDI Coder' },
+  { id: 'elena', name: 'Elena Rivera', role: 'Auditor' },
+  { id: 'daniel', name: 'Daniel Kim', role: 'Manager' },
+  { id: 'ava', name: 'Ava Morgan', role: 'Administrator' },
+].map((s) => ({ ...s, role: s.role as Role, demo: true }))
+export const categories = [
+  'Notes',
+  'Labs',
+  'Claims',
+  'Medications',
+  'Vitals',
+  'Imaging',
+  'Pathology',
+  'History',
+  'HIE',
+  'Registry',
+  'MOR',
+  'Payer',
+] as const
+export type Kind = (typeof categories)[number]
+export type Eligibility = {
+  cpt: string
+  eligibleCpt: boolean
+  eligibleProvider: boolean
+  signed: boolean
+  faceToFace: boolean
 }
-
-export interface Provider {
-  id: string;
-  name: string;
-  clinicId: string;
-  specialty: string;
+export type Line = { id: string; text: string }
+export type Source = {
+  id: string
+  kind: Kind
+  date: string
+  title: string
+  author: string
+  eligibility?: Eligibility
+  sections: { title: string; lines: Line[] }[]
 }
-
-export interface PayerPlan {
-  id: string;
-  name: string;
-  asmProfile: string;
+export type Claim = { id: string; date: string; eligible: boolean }
+export const opinions = [
+  'Validate',
+  'Delete',
+  'Send to prospective',
+  'Add to claim',
+  'Disagree',
+  'Yes',
+  'No',
+  'Change',
+] as const
+export type Opinion = (typeof opinions)[number]
+export type Finding = {
+  id: string
+  bucket: Bucket
+  code: string
+  label: string
+  program?: 'Social needs' | 'Quality exclusion'
+  subtype?: 'Recapture' | 'Suspect'
+  acute?: boolean
+  claim?: Claim
+  evidence: string[]
+  supported: boolean
+  suggestion: Opinion
+  rationale: string
 }
-
-export interface Patient {
-  id: string;
-  name: string;
-  dob: string;
-  memberId: string;
-  payerId: string;
-  riskProfile: {
-    sex: "F" | "M";
-    segment: "COMMUNITY_NA";
-    originallyDisabled: false;
-  };
-  /** Derived 2026 COMMUNITY_NA demographic factor retained for summary compatibility. */
-  demographicRaf: number;
+export type Chart = {
+  id: string
+  name: string
+  dob: string
+  sex: 'F' | 'M'
+  memberId: string
+  payer: string
+  provider: string
+  clinic: string
+  year: 2026 | 2025
+  nextVisit?: string
+  lastVisit: string
+  received: string
+  documents: Source[]
+  findings: Finding[]
 }
-
-export interface Lock {
-  lockedByUserId: string;
-  lockedAt: string;
+export const reasons = ['Not enough MEAT', 'Condition resolved', 'Conflicting evidence', 'Other'] as const
+export const flagTypes = [
+  'Not a risk-eligible CPT source',
+  'Not a risk-eligible provider type',
+  'Not a face-to-face service',
+  'Invalid or missing signature',
+  'Provider education',
+  'Other documentation issue',
+] as const
+export type Decision = {
+  action: Opinion
+  by: string
+  at: string
+  reason?: string
+  comment?: string
+  code?: string
+  aiShown: boolean
 }
-
-export interface PatientReview {
-  id: string;
-  patientId: string;
-  calendarYear: number;
-  reviewType: ReviewType;
-  clinicId: string;
-  providerId: string;
-  status: WorkflowStatus;
-  queue: QueueType;
-  assignedUserId: string;
-  assignedAuditorId?: string;
-  coverage?: {
-    originalAssignedUserId: string;
-    coveringUserId: string;
-    startedAt: string;
-    initiatedByUserId: string;
-  };
-  lock?: Lock;
-  appointmentId?: string;
-  conditionIds: string[];
-  auditReturn?: {
-    auditId: string;
-    returnedByUserId: string;
-    returnedAt: string;
-    comments: string;
-  };
+export type Outcome = Decision & { automatic?: string }
+export type Lock = { by: string; token: string; expires: number }
+export const statuses = [
+  'Ready',
+  'In progress',
+  'Pended',
+  'In audit',
+  'Returned',
+  'Completed',
+  'Audited',
+] as const
+export type Status = (typeof statuses)[number]
+export type Review = {
+  status: Status
+  owner: string
+  cover?: string
+  lock?: Lock
+  decisions: Record<string, Decision>
+  note?: string
+  started?: string
+  completed?: string
+  completedBy?: string
+  nextVisit?: string
+  reviewedAt?: string
+  spent?: number
+  bookmarks?: string[]
+  notes?: { by: string; at: string; body: string; line?: string }[]
 }
-
-export interface SourceDocument {
-  id: string;
-  reviewId: string;
-  type: "Progress Note" | "Lab" | "Pathology" | "Imaging" | "Claims" | "MOR" | "Payer Data" | "Registry" | "HIE" | "Specialist Note";
-  title: string;
-  date: string;
-  isCurrentYear: boolean;
-  riskEligibleSource?: boolean;
-  cptSourceEligible?: boolean;
-  providerTypeEligible?: boolean;
-  faceToFace?: boolean;
-  providerSignatureValid?: boolean;
-  sections: DocumentSection[];
+export type Audit = {
+  id: string
+  chart: string
+  source: 'Escalation' | 'Random sample' | 'Manual' | 'Documentation' | 'Disagreement'
+  assigned?: string
+  opened: string
+  reason: string
+  createdBy: string
+  result?: 'Passed' | 'Returned' | 'Resolved'
+  feedback?: string
+  by?: string
+  closed?: string
+  findings?: string[]
+  prior?: Record<string, Decision>
 }
-
-export interface DocumentSection {
-  id: string;
-  text: string;
-  evidenceIds: string[];
+export const taskTypes = [
+  'Provider query',
+  'Prospective review',
+  'Scheduling outreach',
+  'Provider education',
+  'Documentation issue',
+] as const
+export type Task = {
+  id: string
+  chart: string
+  finding?: string
+  type: (typeof taskTypes)[number]
+  summary: string
+  doc?: string
+  status: 'Open' | 'Draft' | 'Queued' | 'Answered' | 'Closed' | 'Cancelled'
+  owner: string
+  created: string
+  body?: string
+  response?: string
+  sentAt?: string
+  closed?: string
+  date?: string
+  code?: string
 }
-
-export type EvidenceStrength =
-  | "strongCurrentYearMEAT"
-  | "assessmentWithPlan"
-  | "assessmentWithoutPlan"
-  | "treatmentEvidence"
-  | "monitoringEvidence"
-  | "evaluationEvidence"
-  | "weakMentionOnly"
-  | "problemListOnly"
-  | "pmhOnly"
-  | "historicalClaimOnly"
-  | "clinicalIndicatorOnly"
-  | "labIndicatorOnly"
-  | "imagingIndicatorOnly"
-  | "specialistHistoricalOnly"
-  | "historicalOnly"
-  | "suspect"
-  | "recapture"
-  | "conflicting"
-  | "unsupported";
-
-export type MeatType = "Monitoring" | "Evaluation" | "Assessment" | "Treatment";
-
-export type EvidenceSourceType =
-  | "assessmentHeading"
-  | "planSentence"
-  | "hpiSentence"
-  | "medicationRow"
-  | "labResultRow"
-  | "vitalRow"
-  | "imagingImpression"
-  | "specialistAssessment"
-  | "problemListItem"
-  | "pmhItem"
-  | "claimLine"
-  | "morPayerRegistryHie";
-
-export type ChartTab =
-  | "encounters"
-  | "problem-list"
-  | "pmh"
-  | "medications"
-  | "labs"
-  | "vitals"
-  | "imaging"
-  | "specialist-notes"
-  | "claims";
-
-export type LabFlag = "normal" | "abnormal" | "critical";
-export type ProblemStatus = "Active" | "Chronic" | "Resolved";
-export type EncounterQuality = "good" | "fair" | "poor";
-
-export interface ChartProblem {
-  id: string;
-  diagnosis: string;
-  code: string;
-  status: ProblemStatus;
-  dateAdded: string;
-  isHcc: boolean;
-  evidenceIds: string[];
+export type Activity = { at: string; by: string; chart?: string; title: string; detail: string }
+export type Batch = {
+  id: string
+  kind: 'Additions' | 'Deletions'
+  payer: string
+  at: string
+  by: string
+  keys: string[]
 }
-
-export interface ChartMedication {
-  id: string;
-  name: string;
-  dose: string;
-  frequency: string;
-  route: string;
-  prescriber: string;
-  evidenceIds: string[];
+export type State = {
+  revision: number
+  version: 1
+  reviews: Record<string, Review>
+  imports: Chart[]
+  users: Staff[]
+  tasks: Task[]
+  audits: Audit[]
+  events: Activity[]
+  batches: Batch[]
+  settings: { sampleRate: number; ai: boolean; threshold: number }
 }
-
-export interface ChartLabResult {
-  id: string;
-  component: string;
-  value: string;
-  unit: string;
-  referenceRange: string;
-  flag: LabFlag;
-  evidenceIds: string[];
+export type Context = { actor: Staff; token: string; now: number; random: () => number }
+export type Issue = { id: string; label: string }
+export const management = (actor: Staff) => actor.role === 'Administrator' || actor.role === 'Manager'
+export const canAudit = (actor: Staff) => actor.role === 'Auditor' || management(actor)
+export const isFinal = (r: Review) => r.status === 'Completed' || r.status === 'Audited'
+export const assignee = (r: Review) => r.cover || r.owner
+export const visit = (c: Chart, r?: Review) => r?.nextVisit ?? c.nextVisit
+export const fullName = (state: State, id?: string) =>
+  state.users.find((u) => u.id === id)?.name || 'Unassigned'
+export function dateText(x?: string, year = true) {
+  if (!x) return 'Not scheduled'
+  const d = new Date(x.slice(0, 10) + 'T12:00:00Z')
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(year ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(d)
 }
-
-export interface ChartLabPanel {
-  id: string;
-  name: string;
-  date: string;
-  results: ChartLabResult[];
+export function timeText(iso: string) {
+  return new Date(iso).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
 }
-
-export interface ChartVital {
-  id: string;
-  date: string;
-  systolic: number;
-  diastolic: number;
-  heartRate: number;
-  temperature: number;
-  weight: number;
-  height: number;
-  bmi: number;
-  oxygenSaturation: number;
-  evidenceIds: string[];
+export function dayOffset(date: string, delta: number) {
+  return new Date(Date.parse(date.slice(0, 10) + 'T12:00:00Z') + delta * 86400000).toISOString().slice(0, 10)
 }
-
-export interface ChartImagingReport {
-  id: string;
-  type: string;
-  date: string;
-  indication: string;
-  findings: string;
-  impression: string[];
-  evidenceIds: string[];
-}
-
-export interface ChartAssessmentPlanItem {
-  id: string;
-  problem: string;
-  code?: string;
-  detail: string;
-  evidenceIds: string[];
-}
-
-export interface ChartEncounter {
-  id: string;
-  date: string;
-  type: string;
-  provider: string;
-  quality: EncounterQuality;
-  chiefComplaint: string;
-  hpi: string;
-  reviewOfSystems: string[];
-  physicalExam: Array<{ system: string; text: string }>;
-  vitals: ChartVital;
-  assessmentPlan: ChartAssessmentPlanItem[];
-  signatureTime: string;
-  billingCode: string;
-  evidenceIds: string[];
-  sectionEvidenceIds: Partial<Record<"chiefComplaint" | "hpi" | "ros" | "physicalExam" | "assessmentPlan" | "billing", string[]>>;
-}
-
-export interface ChartSpecialistNote {
-  id: string;
-  date: string;
-  specialty: string;
-  provider: string;
-  title: string;
-  note: string;
-  assessment: string[];
-  evidenceIds: string[];
-}
-
-export interface ClinicalChart {
-  reviewId: string;
-  problems: ChartProblem[];
-  encounters: ChartEncounter[];
-  medications: ChartMedication[];
-  labs: ChartLabPanel[];
-  vitals: ChartVital[];
-  imaging: ChartImagingReport[];
-  pastMedicalHistory: Array<{ id: string; text: string; evidenceIds: string[] }>;
-  specialistNotes: ChartSpecialistNote[];
-  claims: Claim[];
-}
-
-export interface EvidencePassage {
-  id: string;
-  reviewId: string;
-  documentId: string;
-  anchorId: string;
-  sectionId?: string;
-  stableSpanId?: string;
-  text: string;
-  exactText?: string;
-  startOffset?: number;
-  endOffset?: number;
-  date: string;
-  category: Category;
-  subtype?: ProspectiveSubtype;
-  /**
-   * Structured ownership is assigned by the scenario/chart generator and is the
-   * source of truth. Inferred ownership is retained only for legacy seed facts
-   * whose diagnosis relationship must still be quality-checked from text.
-   */
-  ownership?: "structured" | "inferred";
-  conditionIds: string[];
-  summary: string;
-  sourceType?: EvidenceSourceType;
-  sourceLocation?: string;
-  evidenceStrength?: EvidenceStrength;
-  meatType?: MeatType[];
-  currentYearSupport?: boolean;
-  historicalOnly?: boolean;
-  suspectOnly?: boolean;
-  recaptureOnly?: boolean;
-  reviewerExplanation?: string;
-  chartAnchor?: {
-    tab: ChartTab;
-    itemId: string;
-    sectionId?: string;
-  };
-}
-
-export interface Claim {
-  id: string;
-  reviewId: string;
-  dateOfService: string;
-  provider?: string;
-  cptCode?: string;
-  encounterType?: string;
-  payer?: string;
-  riskEligible: boolean;
-  cptSourceEligible: boolean;
-  providerTypeEligible: boolean;
-  faceToFace: boolean;
-  providerSignatureValid: boolean;
-  icd10Codes: string[];
-}
-
-export interface Recommendation {
-  action: RecommendationAction;
-  rationale: string;
-  confidence: "High" | "Medium" | "Low";
-  source: RecommendationSource;
-  replacementCode?: string;
-}
-
-export interface RuleActionSuppression {
-  action: RecommendationAction;
-  reason: string;
-  ruleId: string;
-  source: RuleGeneratedOutcomeSource;
-  supportingEvidenceIds?: string[];
-  conflictingEvidenceIds?: string[];
-}
-
-export interface RuleWarning {
-  message: string;
-  severity: RuleSeverity;
-  evidenceIds?: string[];
-}
-
-export interface RuleResult {
-  ruleId: string;
-  recommendedAction?: RecommendationAction;
-  explanation: string;
-  supportingEvidenceIds: string[];
-  conflictingEvidenceIds: string[];
-  disabledActions: RuleActionSuppression[];
-  warnings: RuleWarning[];
-  outcomeSource?: RuleOutcomeSource;
-}
-
-export interface UserDisposition {
-  action: RecommendationAction;
-  reason?: DisagreeReason;
-  replacementCode?: string;
-  comments?: string;
-  userId: string;
-  decidedAt: string;
-  agreedWithRecommendation?: boolean;
-  source?: Extract<RuleOutcomeSource, "user-selected">;
-  ruleId?: string;
-}
-
-export interface DraftDisposition {
-  action: RecommendationAction;
-  reason?: DisagreeReason;
-  replacementCode?: string;
-  comments?: string;
-  userId: string;
-  stagedAt: string;
-  agreedWithRecommendation?: boolean;
-  source?: Extract<RuleOutcomeSource, "user-selected">;
-  ruleId?: string;
-}
-
-export interface DraftProspectiveHandoff {
-  targetCalendarYear: number;
-  note?: string;
-  userId: string;
-  stagedAt: string;
-}
-
-export interface ConditionDecisionRecord {
-  decision: ConditionDecision;
-  userId: string;
-  decidedAt: string;
-  reason?: DisagreeReason;
-  replacementCode?: string;
-  comments?: string;
-}
-
-export interface DraftConditionDecision extends Omit<ConditionDecisionRecord, "decidedAt"> {
-  stagedAt: string;
-}
-
-export interface RoutingOutcomeRecord {
-  outcome: RoutingOutcome;
-  userId: string;
-  routedAt: string;
-  appointmentId?: string;
-  taskId?: string;
-  comments?: string;
-}
-
-export interface DraftRoutingOutcome extends Omit<RoutingOutcomeRecord, "routedAt" | "taskId"> {
-  stagedAt: string;
-}
-
-export interface ConditionReviewModel {
-  reviewContext: ReviewContext;
-  captureState: "currentYearClaim" | "priorCapture" | "uncaptured";
-  evidenceState: {
-    hasOwnedEvidence: boolean;
-    hasEligibleCurrentClinicalSupport: boolean;
-    hasEligibleClaimForAction: boolean;
-  };
-  resolutionState: ConditionResolutionState;
-  resolvedLabel?: string;
-  recommendation?: {
-    decision?: ConditionDecision;
-    route?: Exclude<RoutingOutcome, "none">;
-    confidence: "High" | "Medium" | "Low";
-    rationale: string;
-  };
-  availableDecisions: ConditionDecision[];
-  availableRoutes: Exclude<RoutingOutcome, "none">[];
-  downstreamRoute: RoutingOutcome;
-  appointmentId?: string;
-}
-
-export interface AuditorDisposition {
-  outcome: "Agree" | "Disagree" | "Return for Correction";
-  comments?: string;
-  auditorId: string;
-  decidedAt: string;
-  agreedWithUser?: boolean;
-  source?: Extract<RuleOutcomeSource, "auditor-selected">;
-}
-
-export interface Condition {
-  id: string;
-  reviewId: string;
-  workflow: ConditionWorkflow;
-  category: Category;
-  subtype?: ProspectiveSubtype;
-  originalWorkflowClassification?: ConditionWorkflow;
-  originalCategory?: Category;
-  originalSubtype?: ProspectiveSubtype;
-  originalRecommendation?: RecommendationAction;
-  recommendationSource?: RecommendationSource;
-  icd10: string;
-  description: string;
-  program?: "risk-adjustment" | "quality" | "clinical-context";
-  /** Legacy display field. Runtime HCC logic is derived from the 2026 V28 mapping. */
-  hcc: string;
-  /** Legacy display field. Runtime risk scores are computed holistically from the 2026 V28 model. */
-  raf: number;
-  claimStatus: "On claim" | "Not on claim" | "Historical" | "Registry";
-  sourceDate: string;
-  evidenceIds: string[];
-  supportingEvidenceIds?: string[];
-  conflictingEvidenceIds?: string[];
-  lookbackEvidenceIds?: string[];
-  persistence?: ConditionPersistence;
-  actionable: boolean;
-  currentYear: boolean;
-  hasSufficientMeat: boolean;
-  hasOtherSupportingEvidence: boolean;
-  hadPriorCapture: boolean;
-  hasCurrentYearCapture: boolean;
-  hasClinicalIndicators: boolean;
-  resolvedFlag?: boolean;
-  conflictingEvidence?: boolean;
-  acuteCondition?: boolean;
-  trumpedByCode?: string;
-  sdohCode?: boolean;
-  qualityExclusionCode?: boolean;
-  trustedCodeMetadata?: boolean;
-  seededRecommendation?: Recommendation;
-  disposition?: UserDisposition;
-  draftDisposition?: DraftDisposition;
-  draftProspectiveHandoff?: DraftProspectiveHandoff;
-  decision?: ConditionDecisionRecord;
-  draftDecision?: DraftConditionDecision;
-  routingOutcome?: RoutingOutcomeRecord;
-  draftRoutingOutcome?: DraftRoutingOutcome;
-  ruleOutcome?: RuleGeneratedOutcome;
-  draftRuleOutcome?: RuleGeneratedOutcome;
-  auditorDisposition?: AuditorDisposition;
-  agreementWithAuditor?: boolean;
-  documentationIssues: DocumentationFlag[];
-  disabledReason?: string;
-}
-
-export interface RuleGeneratedOutcome {
-  source: RuleGeneratedOutcomeSource;
-  action?: RecommendationAction;
-  ruleId: string;
-  explanation: string;
-  selectedConditionId?: string;
-  supportingEvidenceIds?: string[];
-  conflictingEvidenceIds?: string[];
-  createdAt: string;
-}
-
-export interface DocumentationFlag {
-  issue: DocumentationIssue;
-  comments?: string;
-  userId: string;
-  createdAt: string;
-}
-
-export interface UpcomingAppointment {
-  id: string;
-  patientId: string;
-  providerId: string;
-  date: string;
-  type: string;
-}
-
-export interface Audit {
-  id: string;
-  reviewId: string;
-  auditorId: string;
-  status: "Not Started" | "In Progress" | "Returned" | "Complete";
-  selectionSource?: AuditSelectionSource;
-  sampledAt?: string;
-  sampleRate?: number;
-  sampleBucket?: number;
-  sampleCategories?: Category[];
-  outcome?: "Agree" | "Disagree" | "Return for Correction";
-  comments?: string;
-  completedAt?: string;
-  reopenedAt?: string;
-}
-
-export interface ActionHistory {
-  id: string;
-  reviewId: string;
-  conditionId?: string;
-  userId: string;
-  at: string;
-  event: string;
-  detail: string;
-}
-
-export interface ExportRecord {
-  id: string;
-  type: "Deletion list" | "Addition to claim list" | "Payer ASM export" | "Audit results";
-  createdAt: string;
-  seededExample?: boolean;
-  rows: Record<string, string | number>[];
-}
-
-export interface AppSettings {
-  recommendationMode: RecommendationMode;
-  auditSampleRate: number;
-  prototypeCurrentYear: number;
-  sameHccValidationThreshold: number;
-}
-
-export interface DownstreamTask {
-  id: string;
-  reviewId: string;
-  conditionId: string;
-  type: DownstreamTaskType;
-  status: DownstreamTaskStatus;
-  queue: DownstreamTaskQueue;
-  assignedUserId?: string;
-  createdByUserId: string;
-  createdAt: string;
-  comments?: string;
-  appointmentId?: string;
-  sourceCalendarYear?: number;
-  targetCalendarYear?: number;
-  updatedByUserId?: string;
-  updatedAt?: string;
-}
-
-export interface SeedData {
-  users: User[];
-  teams: Team[];
-  clinics: Clinic[];
-  providers: Provider[];
-  payers: PayerPlan[];
-  patients: Patient[];
-  reviews: PatientReview[];
-  documents: SourceDocument[];
-  evidence: EvidencePassage[];
-  claims: Claim[];
-  charts: ClinicalChart[];
-  conditions: Condition[];
-  appointments: UpcomingAppointment[];
-  audits: Audit[];
-  downstreamTasks: DownstreamTask[];
-  history: ActionHistory[];
-  exports: ExportRecord[];
+export const formatRate = (n: number, total: number) => (total ? ((n / total) * 100).toFixed(1) + '%' : '—')
+export const shortId = () => crypto.randomUUID()
+export function safeKey(value: string) {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && !(value in Object.prototype)
 }

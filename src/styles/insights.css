@@ -1,0 +1,537 @@
+.stats {
+  gap: clamp(15px, 1.4vw, 23px);
+}
+.stats-cards {
+  margin: 0;
+}
+.stats-cards .metric {
+  gap: 9px;
+  padding: 16px 18px;
+}
+.stats-cards .metric-title {
+  font-size: clamp(0.905rem, 1.15vw, 1.15rem);
+}
+.stats-cards .waiting {
+  --ink: #be6906;
+  --trend: #ef8812;
+  --pale: #fff0d6;
+  --soft: #fffcf4;
+}
+.stats-cards .spark {
+  width: 52%;
+  height: 46px;
+}
+.stats-cards .metric-body {
+  gap: 7px;
+  align-items: center;
+}
+.stats-cards .metric-body strong {
+  font-size: clamp(1.88rem, 2.45vw, 2.6rem);
+}
+.chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(415px, 1fr);
+  gap: inherit;
+}
+.chart-grid > .panel {
+  padding: 20px 21px 19px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(294px, 20.3vw, 345px);
+  overflow: hidden;
+}
+.chart-grid h2 {
+  font-weight: 695;
+  font-size: clamp(1.12rem, 1.46vw, 1.42rem);
+}
+.trend-card .select select {
+  min-height: 34px;
+  padding-block: 5px;
+  font-size: 0.86rem;
+}
+.trend-card .minor {
+  font-size: 0.92rem;
+  margin-top: 1px;
+}
+.graph {
+  flex: 1;
+  min-height: 145px;
+  position: relative;
+  margin: 21px 23px 30px 29px;
+  font-variant-numeric: tabular-nums;
+}
+.graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tick {
+  height: 1px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #e3e8f2;
+  pointer-events: none;
+}
+.tick span,
+.x-label {
+  position: absolute;
+  color: #556483;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.tick span {
+  right: 100%;
+  transform: translateY(-50%);
+  margin-right: 10px;
+}
+.x-label {
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+}
+.graph-hit {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform: translate(-50%);
+  background: transparent;
+  transition: none;
+}
+.graph-hit.hover {
+  background: #196bff0b;
+}
+.graph-hit i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translateY(-50%);
+  border: 2px solid white;
+  background: var(--blue);
+  box-shadow: 0 1px 5px #1c45952b;
+  border-radius: 50%;
+  opacity: 0;
+}
+.graph-hit.hover i {
+  opacity: 1;
+}
+.graph-tip {
+  position: absolute;
+  pointer-events: none;
+  transform: translateX(-50%);
+  font-size: 0.79rem;
+  white-space: nowrap;
+  padding: 7px 11px;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px #0b183228;
+  background: var(--navy);
+  color: white;
+}
+.ring-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  gap: clamp(14px, 1.3vw, 26px);
+}
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42%;
+  max-width: 220px;
+  min-width: 116px;
+  aspect-ratio: 1;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  grid-area: 1/1;
+}
+.ring span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+  font-size: 0.92rem;
+  font-weight: 540;
+  grid-area: 1/1;
+}
+.ring b {
+  font-size: clamp(1.5rem, 1.95vw, 2rem);
+  letter-spacing: -0.045em;
+  font-weight: 730;
+}
+.ring circle {
+  transition:
+    stroke-width 0.2s,
+    opacity 0.2s;
+}
+.ring-key {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+.ring-key button {
+  display: grid;
+  grid-template-columns: 12px 1fr auto auto;
+  justify-content: stretch;
+  text-align: left;
+  font-size: clamp(0.8rem, 0.94vw, 0.96rem);
+  padding-block: 10px;
+  gap: 9px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.016em;
+}
+.ring-key button + button {
+  border-top: 1px solid var(--stroke);
+}
+.ring-key button:hover,
+.ring-key button:focus-visible {
+  color: var(--blue2);
+}
+.ring-key i {
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+}
+.ring-key span {
+  white-space: nowrap;
+}
+.ring-key button > span:last-child {
+  min-width: 46px;
+  text-align: right;
+  color: var(--muted);
+}
+.ring-key button strong {
+  text-align: right;
+}
+.insight-table .sheet-viewport {
+  border-top: 0;
+}
+.insight-table .tabs-line {
+  border-bottom: none;
+}
+.insight-table .sheet th {
+  background: #eff3f9;
+}
+.insight-table .sheet .rate progress {
+  accent-color: #0ca569;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 5px;
+  border: 0;
+  overflow: hidden;
+  background: var(--light);
+  width: clamp(55px, 9.5vw, 180px);
+}
+.insight-table .sheet progress::-webkit-progress-bar {
+  background: #e9edf5;
+}
+.insight-table .sheet progress::-webkit-progress-value {
+  background: #17ae72;
+  border-radius: 6px;
+}
+.insight-table .sheet progress::-moz-progress-bar {
+  background: #17ae72;
+}
+.insight-table .sheet .rate span {
+  width: 58px;
+}
+.insight-table .sheet .text-link {
+  gap: 10px;
+}
+.insight-table .sheet .avatar {
+  height: 31px;
+  width: 31px;
+}
+.insight-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -7px 0 17px;
+}
+.risk-totals {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  padding: 14px 20px 22px;
+}
+.risk-totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 16px;
+  border-left: 1px solid var(--stroke);
+  font-variant-numeric: tabular-nums;
+}
+.risk-totals > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.risk-totals span {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 520;
+}
+.risk-totals b {
+  font-size: 1.4rem;
+  letter-spacing: -0.04em;
+}
+@media (min-width: 1650px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1.46fr) minmax(515px, 1fr);
+  }
+  .ring-key button {
+    font-size: 1rem;
+    gap: 12px;
+  }
+}
+@media (max-width: 1420px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(412px, 1fr);
+  }
+  .chart-grid > .panel {
+    padding: 17px;
+  }
+  .ring-detail {
+    gap: 14px;
+  }
+  .ring-key button {
+    gap: 6px;
+  }
+  .stats-cards .metric {
+    padding: 14px;
+  }
+}
+@media (max-width: 1210px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(362px, 1fr);
+  }
+  .ring-key button > span:last-child {
+    display: none;
+  }
+  .ring-key button {
+    grid-template-columns: 12px 1fr auto;
+  }
+  .stats-cards .metric {
+    padding: 12px;
+    gap: 9px;
+  }
+  .stats-cards .metric-title {
+    font-size: 0.875rem;
+  }
+  .stats-cards .box {
+    height: 30px;
+    width: 30px;
+    border-radius: 8px;
+  }
+  .stats-cards .spark {
+    height: 34px;
+  }
+  .risk-totals {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .risk-totals > div:nth-child(4) {
+    padding-left: 0;
+    border: 0;
+  }
+}
+@media (max-width: 1050px) {
+  .stats-cards .metric-title {
+    gap: 6px;
+    font-size: 0.81rem;
+  }
+  .stats-cards .metric-body strong {
+    font-size: 1.65rem;
+  }
+  .chart-grid .panel {
+    min-height: 265px;
+  }
+  .chart-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    gap: 12px;
+  }
+  .ring-key button {
+    font-size: 0.765rem;
+  }
+  .graph {
+    margin-inline: 23px 15px;
+  }
+  .x-label,
+  .tick span {
+    font-size: 0.72rem;
+  }
+  .x-label {
+    letter-spacing: -0.03em;
+  }
+}
+@media (max-width: 840px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .ring-detail {
+    gap: 8%;
+    justify-content: flex-start;
+    max-width: 520px;
+    margin: auto;
+    width: 100%;
+    padding-top: 15px;
+  }
+  .ring {
+    width: 180px;
+  }
+  .ring-key button > span:last-child {
+    display: block;
+  }
+  .ring-key button {
+    grid-template-columns: 12px 1fr auto auto;
+    gap: 10px;
+    font-size: 0.905rem;
+  }
+  .chart-grid .panel {
+    min-height: 0;
+  }
+  .graph {
+    min-height: 178px;
+  }
+}
+@media (max-width: 700px) {
+  .stats-cards .metric {
+    padding: 12px;
+  }
+  .stats-cards .metric-body {
+    gap: 9px;
+  }
+  .stats-cards .metric-title {
+    font-size: clamp(0.79rem, 3.4vw, 0.93rem);
+  }
+  .stats-cards .box {
+    width: 26px;
+    height: 26px;
+  }
+  .stats-cards .box svg {
+    width: 17px;
+    height: 17px;
+  }
+  .stats-cards .metric-body strong {
+    font-size: 1.54rem;
+  }
+  .ring-key button {
+    font-size: 0.86rem;
+    gap: 7px;
+  }
+  .ring-detail {
+    gap: 15px;
+  }
+  .ring {
+    width: 36%;
+  }
+  .risk-totals {
+    padding-inline: 15px;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .risk-totals > div:nth-child(odd) {
+    border: none;
+    padding: 0;
+  }
+  .risk-totals > div:nth-child(even) {
+    border-left: 1px solid var(--stroke);
+    padding-left: 12px;
+  }
+  .graph-tip {
+    font-size: 0.73rem;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .insight-table .rate span {
+    text-align: right;
+  }
+}
+@media (max-width: 475px) {
+  .stats-cards .metric {
+    padding: 10px;
+  }
+  .stats-cards .metric-title {
+    white-space: normal;
+  }
+  .stats-cards .spark {
+    height: 29px;
+  }
+  .chart-grid > .panel {
+    padding: 15px;
+  }
+  .chart-grid .minor {
+    font-size: 0.845rem;
+  }
+  .chart-grid .graph {
+    min-height: 145px;
+  }
+  .ring {
+    min-width: 100px;
+  }
+  .ring-key button {
+    font-size: 0.81rem;
+    padding-block: 8px;
+  }
+  .ring-key button > span:last-child {
+    display: none;
+  }
+  .ring-key button {
+    grid-template-columns: 11px 1fr auto;
+  }
+  .ring b {
+    font-size: 1.3rem;
+  }
+  .ring span {
+    font-size: 0.79rem;
+  }
+  .graph .x-label {
+    font-size: 0.67rem;
+  }
+  .graph > div:nth-of-type(2n) .x-label:not(:only-child) {
+    letter-spacing: -0.035em;
+  }
+  .stats .tabs button {
+    padding-block: 13px;
+  }
+}
+@media (max-width: 385px) {
+  .stats-cards .metric-title {
+    font-size: 0.7625rem;
+  }
+  .stats-cards .metric-title .box {
+    height: 22px;
+    width: 22px;
+  }
+  .stats-cards .metric {
+    padding: 9px;
+  }
+  .ring-detail {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ring {
+    width: 128px;
+  }
+  .ring-key {
+    width: 100%;
+  }
+  .ring-key button > span:last-child {
+    display: block;
+  }
+  .ring-key button {
+    grid-template-columns: 12px 1fr auto auto;
+  }
+  .stats-cards .metric-body strong {
+    font-size: 1.35rem;
+  }
+  .chart-grid h2 {
+    font-size: 1rem;
+  }
+}
