@@ -81,7 +81,9 @@ function Prepare({
   }
   return (
     <Modal
-      title={isHistory ? 'Export batch' : 'Prepare ' + fileType(rows[0]).toLowerCase() + ' file'}
+      title={
+        isHistory ? 'Export batch' : `Prepare ${rows[0].f.program ? 'supplemental' : fileType(rows[0])} file`
+      }
       wide
       onClose={() => close()}
       footer={
@@ -126,7 +128,9 @@ function Prepare({
         )}
         <div className="spread">
           <span className="minor">{format}</span>
-          <b>{selected.length} records</b>
+          <b>
+            {selected.length} {selected.length === 1 ? 'record' : 'records'}
+          </b>
         </div>
         <Sheet
           compact
@@ -165,8 +169,10 @@ function Prepare({
         </Notice>
         {!isHistory && (
           <label>
-            <input type="checkbox" checked={checked} onChange={(e) => confirm(e.target.checked)} />I reviewed
-            these records. Save the batch and remove them from the ready list.
+            <input type="checkbox" checked={checked} onChange={(e) => confirm(e.target.checked)} />
+            {selected.length === 1
+              ? 'I reviewed this record. Save the batch and remove it from the ready list.'
+              : 'I reviewed these records. Save the batch and remove them from the ready list.'}
           </label>
         )}
       </div>
