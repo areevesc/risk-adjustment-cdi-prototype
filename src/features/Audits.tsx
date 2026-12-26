@@ -11,7 +11,7 @@ import {
   timeText,
   type Audit,
 } from '../domain/types'
-import { lookup, independent } from '../domain/review'
+import { lookup, independent, decisionLabel } from '../domain/review'
 import { downloadCSV } from '../domain/downloads'
 import {
   Button,
@@ -225,7 +225,7 @@ function Detail({ a, close }: Close & { a: Audit }) {
                       ? 'Reopened'
                       : a.retained?.includes(f.id)
                         ? 'Kept unchanged'
-                        : d?.action || 'No decision'}
+                        : decisionLabel(f, d?.action) || 'No decision'}
                   </strong>
                   <ArrowUpRight size={16} />
                 </button>

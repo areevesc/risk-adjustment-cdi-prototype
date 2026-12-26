@@ -18,7 +18,13 @@ import {
   type Source,
 } from '../domain/types'
 import { ageAt, hccText, modelDescription, normalize, raf, scoreReview } from '../domain/risk'
-import { destination, mayRetain, independent as isIndependent, issueLabels } from '../domain/review'
+import {
+  decisionLabel,
+  destination,
+  mayRetain,
+  independent as isIndependent,
+  issueLabels,
+} from '../domain/review'
 import { useWorkspace } from '../session'
 
 type Close = { close: () => void }
@@ -424,7 +430,7 @@ export function FinalizeDialog({
                   {d
                     ? d.automatic
                       ? 'Rule applied'
-                      : d.action
+                      : decisionLabel(f, d.action)
                     : unchanged.includes(f)
                       ? 'Keep claim'
                       : 'Open'}
@@ -601,7 +607,9 @@ export function HistoryDialog({ c, close, jump }: Input & { jump: (line: string)
                       <>
                         <span>
                           At audit ·{' '}
-                          {[prev.action, prev.code, prev.reason, prev.comment].filter(Boolean).join(' · ')}
+                          {[decisionLabel(f, prev.action), prev.code, prev.reason, prev.comment]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                         <small>
                           {fullName(state, prev.by)} · {timeText(prev.at)}
@@ -615,7 +623,7 @@ export function HistoryDialog({ c, close, jump }: Input & { jump: (line: string)
                       <span>
                         Current ·{' '}
                         {current
-                          ? [current.action, current.code, current.reason, current.comment]
+                          ? [decisionLabel(f, current.action), current.code, current.reason, current.comment]
                               .filter(Boolean)
                               .join(' · ')
                           : r.retained?.includes(f.id)

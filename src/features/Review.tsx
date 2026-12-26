@@ -35,7 +35,16 @@ import {
   visit,
   reasons,
 } from '../domain/types'
-import { canWork, canEdit, derived, currentLock, findLine, evidence, allCharts } from '../domain/review'
+import {
+  canWork,
+  canEdit,
+  decisionLabel,
+  derived,
+  currentLock,
+  findLine,
+  evidence,
+  allCharts,
+} from '../domain/review'
 import { raf, scoreReview } from '../domain/risk'
 import { Button, Confirm, Empty, Icon, Notice, StatusTag, Tabs } from '../ui/primitives'
 import { VisitBrief } from './VisitBrief'
@@ -749,7 +758,8 @@ function Review({ c }: { c: Chart }) {
               {f.code} · {f.label}
             </h3>
             <p>
-              {outcomes[f.id]?.automatic || outcomes[f.id]?.action || 'Open'} {outcomes[f.id]?.comment}
+              {outcomes[f.id]?.automatic || decisionLabel(f, outcomes[f.id]?.action) || 'Open'}{' '}
+              {outcomes[f.id]?.comment}
             </p>
             {evidence(c, f).map((e) => (
               <p key={e.line.id}>

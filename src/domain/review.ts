@@ -77,6 +77,10 @@ export function categoryName(f: Finding) {
         ? 'Validated'
         : 'Potential addition'
 }
+// The stored action is shared, but supplemental findings go to the non-payment list.
+export function decisionLabel(f: Finding, action?: Opinion) {
+  return f.program && action === 'Add to claim' ? 'Add to list' : action
+}
 export function actions(f: Finding): Opinion[] {
   if (f.bucket === 'cdi') return ['Yes', 'No', 'Change']
   if (f.bucket === 'add') return ['Add to claim', 'Disagree']

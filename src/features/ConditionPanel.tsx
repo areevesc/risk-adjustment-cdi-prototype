@@ -27,6 +27,7 @@ import {
 } from '../domain/types'
 import {
   actions,
+  decisionLabel,
   blocked,
   categoryName,
   destination,
@@ -88,7 +89,6 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
   )
   const op = actions(f)
   const retainable = writable && !resolved && mayRetain(c, r, f)
-  const actionLabel = (a: Opinion) => (a === 'Add to claim' && f.program ? 'Add to list' : a)
   return (
     <article
       className={['condition', f.bucket, active ? 'active' : '', resolved ? 'resolved' : ''].join(' ')}
@@ -111,12 +111,12 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
           <span>{f.label}</span>
         </span>
         {resolved && !active ? (
-          <span className="tag decision-tag" title={resolved.automatic || resolved.action}>
+          <span className="tag decision-tag" title={resolved.automatic || decisionLabel(f, resolved.action)}>
             {r.retained?.includes(f.id)
               ? 'Kept'
               : resolved.automatic
                 ? 'Rule applied'
-                : actionLabel(resolved.action)}
+                : decisionLabel(f, resolved.action)}
           </span>
         ) : (
           <span className="hcc">{mapped || f.program || 'Non-payment'}</span>
@@ -280,7 +280,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                 <strong>
                   {resolved.automatic
                     ? 'Rule applied'
-                    : actionLabel(resolved.action) + (resolved.code ? ' · ' + resolved.code : '')}
+                    : decisionLabel(f, resolved.action) + (resolved.code ? ' · ' + resolved.code : '')}
                 </strong>
                 {writable && !resolved.automatic && (
                   <Button icon={Undo2} variant="link" onClick={undo}>
@@ -306,7 +306,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                 <div className="recommend">
                   <button onClick={() => showWhy(!why)} aria-expanded={why}>
                     <Sparkles size={17} />
-                    Suggested<span className="tag">{rec ? actionLabel(rec) : 'Auditor review'}</span>
+                    Suggested<span className="tag">{rec ? decisionLabel(f, rec) : 'Auditor review'}</span>
                     <ChevronDown size={14} />
                   </button>
                   {retainable && <span className="keep-claim">No change required</span>}
@@ -333,7 +333,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                           variant={primary ? 'primary' : 'secondary'}
                           onClick={() => onAction(action)}
                         >
-                          {actionLabel(action)}
+                          {decisionLabel(f, action)}
                         </Button>
                       </span>
                     )

@@ -72,6 +72,9 @@ test('No-action supported claims appear separately, then survive a sampled audit
   await press(p, 'Review decisions')
   await expect(popup(p).getByText('Keep claim', { exact: true })).toHaveCount(3)
   await expect(popup(p)).toContainText('Non-payment list')
+  const decision = (code: string) => popup(p).locator('.decision-list button').filter({ hasText: code })
+  await expect(decision('Z59.41')).toContainText('Add to list')
+  await expect(decision('F33.1')).toContainText('Add to claim')
   await capture(p, 'retained')
   await press(p, 'Confirm completion')
   await expect(p.getByRole('heading', { name: 'Work queue' })).toBeVisible()
@@ -80,6 +83,8 @@ test('No-action supported claims appear separately, then survive a sampled audit
   await p.getByRole('searchbox').fill('Margaret Wilson')
   await press(p, 'Margaret Wilson')
   await expect(popup(p).getByText('Kept unchanged', { exact: true })).toHaveCount(3)
+  await expect(decision('Z59.41')).toContainText('Add to list')
+  await expect(decision('F33.1')).toContainText('Add to claim')
   await popup(p).getByRole('button', { name: 'Review chart' }).click()
   await press(p, 'Record audit')
   await popup(p).getByLabel('Outcome').selectOption('Returned')
@@ -109,6 +114,9 @@ test('No-action supported claims appear separately, then survive a sampled audit
     .getByText(/Random sample · Returned/)
     .click()
   await expect(popup(p)).toContainText('Current · Validate')
+  await expect(popup(p).locator('.past-record').filter({ hasText: 'Z59.41' }).first()).toContainText(
+    'At audit · Add to list',
+  )
   await capture(p, 'audit-comparison')
   await press(p, 'Close dialog')
   await press(p, 'Record audit')

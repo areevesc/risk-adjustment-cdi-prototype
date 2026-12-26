@@ -16,6 +16,7 @@ import {
 } from './types'
 import {
   derived,
+  decisionLabel,
   blocked,
   allCharts,
   lookup,
@@ -381,7 +382,10 @@ export function apply(previous: State, input: Command, context: Context): State 
         ...(a.comment ? { comment: a.comment } : {}),
         ...(a.action === 'Change' ? { code: a.code } : {}),
       }
-      record('Decision saved', [f.code, a.action, a.reason, a.code, a.comment].filter(Boolean).join(' · '))
+      record(
+        'Decision saved',
+        [f.code, decisionLabel(f, a.action), a.reason, a.code, a.comment].filter(Boolean).join(' · '),
+      )
       if (['Pended', 'Returned'].includes(r.status)) r.status = 'In progress'
       if (a.action === 'Disagree' && a.reason === 'Other')
         startAudit(c, r, 'Disagreement', f.code + ' — ' + a.comment, undefined, { finding: f.id })

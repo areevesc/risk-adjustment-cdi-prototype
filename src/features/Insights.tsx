@@ -20,6 +20,7 @@ import {
   type Metrics,
   type DecisionRow,
 } from '../domain/metrics'
+import { decisionLabel } from '../domain/review'
 import { hccText, raf, modelDescription } from '../domain/risk'
 import { downloadCSV } from '../domain/downloads'
 import {
@@ -148,19 +149,23 @@ function DecisionTable({ rows }: { rows: DecisionRow[] }) {
           ),
           sort: (m) => m.f.code,
         },
-        { name: 'Suggested', render: (m) => m.rec || '—', sort: (m) => m.rec || '' },
+        {
+          name: 'Suggested',
+          render: (m) => decisionLabel(m.f, m.rec) || '—',
+          sort: (m) => decisionLabel(m.f, m.rec) || '',
+        },
         {
           name: 'Decision',
           render: (m) => (
             <>
               <strong>
-                {m.d.action}
+                {decisionLabel(m.f, m.d.action)}
                 {m.d.code && ' · ' + m.d.code}
               </strong>
               {m.d.reason && <small>{m.d.reason}</small>}
             </>
           ),
-          sort: (m) => m.d.action,
+          sort: (m) => decisionLabel(m.f, m.d.action) || '',
         },
         {
           name: 'Agreement',
@@ -380,8 +385,8 @@ function downloadDecisions(rows: DecisionRow[], state: State, year: number) {
       m.f.code,
       hccText(m.f.code, m.c.sex),
       bucketLabels[m.f.bucket],
-      m.rec,
-      m.d.action,
+      decisionLabel(m.f, m.rec),
+      decisionLabel(m.f, m.d.action),
       !m.rec ? 'Not shown' : m.match ? 'Agree' : 'Disagree',
       m.d.reason,
       m.d.comment,
