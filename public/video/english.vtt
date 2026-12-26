@@ -1,236 +1,621 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:08.000
-Outpatient risk adjustment and CDI
-Three fictional patients. Follow the role names, visit dates, evidence and decisions on screen. The video is silent.
+00:00:00.360 --> 00:00:04.204
+In this walkthrough,
+we’ll follow two fictional patients
 
 2
-00:00:08.000 --> 00:00:16.250
-Daniel Kim · Manager · Margaret Wilson · Visit Dec 14, 2026
-Assign the chart. Daniel finds Margaret Wilson’s completed visit and assigns the claim review to Marcus Lee.
+00:00:04.204 --> 00:00:06.168
+through a risk adjustment review.
 
 3
-00:00:16.250 --> 00:00:23.292
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Open the assigned chart. Marcus opens My charts. He will compare the submitted claim with the signed record for December 14.
+00:00:06.454 --> 00:00:10.144
+I’ll use the menu down here
+on the left to switch roles.
 
 4
-00:00:23.292 --> 00:00:31.750
-Daniel Kim · Manager · Margaret Wilson · Visit Dec 14, 2026
-Check the chart lock. Daniel opens the same chart in a second tab. He can read the record while Marcus has it open. He leaves the lock in place.
+00:00:10.458 --> 00:00:14.398
+Let’s start with Maya Torres,
+the CDI specialist.
 
 5
-00:00:31.750 --> 00:00:39.250
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Check visit eligibility. Marcus verifies the provider, service and signature. Dr. Evelyn Reed signed the December 14 office visit.
+00:00:15.037 --> 00:00:19.624
+Maya’s CDI queue opens
+to the list of upcoming visits.
 
 6
-00:00:39.250 --> 00:00:48.083
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Validate E11.65. Dr. Reed documents type 2 diabetes with hyperglycemia and adjusts basal insulin. The A1c of 8.7% supports her assessment.
+00:00:19.624 --> 00:00:22.600
+That’s where she prepares
+for future appointments.
 
 7
-00:00:48.083 --> 00:00:55.750
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Keep I48.0 on the claim. The note specifies paroxysmal atrial fibrillation. Dr. Reed continues apixaban and metoprolol. The billed code matches.
+00:00:22.907 --> 00:00:27.977
+Today, she selects Retrospective
+and searches for Margaret Wilson.
 
 8
-00:00:55.750 --> 00:01:03.917
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Verify COPD. Dr. Reed documents stable chronic obstructive pulmonary disease (COPD) and continues tiotropium. Marcus keeps J44.9.
+00:00:28.527 --> 00:00:31.647
+This is Margaret’s office visit
+from December 14th.
 
 9
-00:01:03.917 --> 00:01:12.750
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Review the obesity code. The claim includes E66.01. Dr. Reed explicitly states that severe obesity resolved after sustained weight loss. BMI alone cannot establish resolution.
+00:00:31.647 --> 00:00:37.537
+On the left, Dr. Reed documents
+type 2 diabetes with hyperglycemia.
 
 10
-00:01:12.750 --> 00:01:21.458
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Check the full review year. Before proposing a deletion, Marcus checks the other 2026 encounters for evidence of active severe obesity.
+00:00:37.537 --> 00:00:42.077
+She reviewed the glucose log
+and adjusted Margaret’s insulin dose.
 
 11
-00:01:21.458 --> 00:01:28.833
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Propose a deletion. No eligible visit supports active severe obesity this year. Marcus records his rationale and stages E66.01 for review.
+00:00:42.677 --> 00:00:45.180
+Next evidence takes us to the lab report.
 
 12
-00:01:28.833 --> 00:01:36.292
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Check the missing diagnosis. Dr. Reed documents recurrent, moderate major depressive disorder. The plan continues sertraline and counseling.
+00:00:45.180 --> 00:00:49.710
+The A1c is 8.7%.
 
 13
-00:01:36.292 --> 00:01:44.375
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Propose adding F33.1. The PHQ-9 score alone cannot establish the diagnosis. Marcus bases the addition on Dr. Reed’s assessment and treatment plan.
+00:00:49.710 --> 00:00:51.615
+That result adds context.
 
 14
-00:01:44.375 --> 00:01:51.625
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Route Z59.41 separately. The note documents food insecurity and a social work referral. Marcus places Z59.41 on the non-payment list.
+00:00:51.615 --> 00:00:56.445
+The diagnosis and treatment plan
+are already clear in the signed note.
 
 15
-00:01:51.625 --> 00:02:00.250
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Separate history from today. Dr. Ravi Patel documented chronic diastolic heart failure in 2025. That note cannot support adding I50.32 to this 2026 claim.
+00:00:57.113 --> 00:01:01.173
+She saves the decision
+and signs off on the documentation review.
 
 16
-00:02:00.250 --> 00:02:08.000
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Refer the question to CDI. Marcus refers the historical finding to CDI for the next visit. He leaves the current claim unchanged for heart failure.
+00:01:01.673 --> 00:01:05.083
+She hasn’t assigned a code
+or changed Margaret’s claim.
 
 17
-00:02:08.000 --> 00:02:16.917
-Marcus Lee · Risk adjustment coder · Margaret Wilson · Visit Dec 14, 2026
-Confirm the review. Three claim lines stay in place. Marcus confirms one proposed deletion, one addition, a social needs entry and a CDI referral.
+00:01:05.997 --> 00:01:09.417
+Daniel, the manager,
+finds Margaret in the work queue,
 
 18
-00:02:16.917 --> 00:02:24.875
-Elena Rivera · Auditor · Margaret Wilson · Visit Dec 14, 2026
-Start an independent audit. Elena checks the completed review. Proposed changes stay out of new export files while the audit is open.
+00:01:10.180 --> 00:01:12.144
+selects her chart, and assigns
 
 19
-00:02:24.875 --> 00:02:33.292
-Elena Rivera · Auditor · Margaret Wilson · Visit Dec 14, 2026
-Verify both changes. Elena checks the documented resolution of severe obesity and the depression treatment plan, then compares the claim.
+00:01:12.144 --> 00:01:15.040
+the retrospective coding review
+to Marcus Lee.
 
 20
-00:02:33.292 --> 00:02:41.792
-Elena Rivera · Auditor · Margaret Wilson · Visit Dec 14, 2026
-Record the audit result. Elena finds support for both changes. She records her reasoning and passes the review. The result is saved in audit history.
+00:01:16.273 --> 00:01:21.974
+Marcus opens My charts,
+finds Margaret and opens her record.
 
 21
-00:02:41.792 --> 00:02:49.375
-Maya Torres · CDI specialist · Margaret Wilson · Next visit Dec 29, 2026
-Plan the next visit. Maya opens the upcoming visit list. She reviews Margaret’s history before the December 29 appointment with Dr. Reed.
+00:01:21.974 --> 00:01:25.367
+Now watch what happens
+when Daniel opens the same record.
 
 22
-00:02:49.375 --> 00:02:58.833
-Maya Torres · CDI specialist · Margaret Wilson · Next visit Dec 29, 2026
-Reconcile the history. The prior cardiology list includes furosemide. The current pharmacy list omits it. This discrepancy gives Maya a reason to ask about current care.
+00:01:26.160 --> 00:01:29.298
+He can read it, but only Marcus can edit.
 
 23
-00:02:58.833 --> 00:03:08.458
-Maya Torres · CDI specialist · Margaret Wilson · Next visit Dec 29, 2026
-Ask about current status. From the clinical question — “Based on your independent assessment, what is the current clinical status of the prior cardiac diagnosis, if relevant to care?”
+00:01:29.298 --> 00:01:31.998
+That protects the work in progress.
 
 24
-00:03:08.458 --> 00:03:17.083
-Maya Torres · CDI specialist · Margaret Wilson · Next visit Dec 29, 2026
-Queue it for the visit. Maya queues the medication reminder for Dr. Reed, then signs off on preparation. The clinician’s assessment is still pending.
+00:01:32.953 --> 00:01:35.635
+Marcus sees the clinical record on the left
 
 25
-00:03:17.083 --> 00:03:24.333
-Maya Torres · CDI specialist · Margaret Wilson · Next visit Dec 29, 2026
-Leave the reminder open. Follow-up shows a queued reminder for December 29. It cannot establish a diagnosis for the December 14 claim.
+00:01:35.635 --> 00:01:37.733
+and coding decisions on the right.
 
 26
-00:03:24.333 --> 00:03:32.000
-Maya Torres · CDI specialist · Sandra Nelson · Visit Dec 8, 2026
-Review a past visit. CDI also reviews completed encounters. Maya opens Sandra Nelson’s December 8 note to check conflicting documentation.
+00:01:38.254 --> 00:01:42.054
+He checks the service date,
+the provider and the signature.
 
 27
-00:03:32.000 --> 00:03:40.792
-Maya Torres · CDI specialist · Sandra Nelson · Visit Dec 8, 2026
-Compare the two entries. The assessment describes recurrent, moderate major depressive disorder. The history describes grief without a current major depressive episode.
+00:01:42.937 --> 00:01:46.287
+The claim already lists
+diabetes with hyperglycemia.
 
 28
-00:03:40.792 --> 00:03:49.792
-Maya Torres · CDI specialist · Sandra Nelson · Visit Dec 8, 2026
-Ask about December 8. From the clinical question — “Based on your assessment of that visit, how would you describe the mood symptoms you evaluated or treated?”
+00:01:46.893 --> 00:01:49.623
+He returns to the note
+and selects Validate.
 
 29
-00:03:49.792 --> 00:03:57.792
-Maya Torres · CDI specialist · Sandra Nelson · Visit Dec 8, 2026
-Hold coding for clarification. Maya sends the question to Dr. Ivy Williams in the simulation. She finishes her review while coding remains on hold.
+00:01:50.487 --> 00:01:53.947
+He does the same for
+paroxysmal atrial fibrillation.
 
 30
-00:03:57.792 --> 00:04:05.250
-Marcus Lee · Risk adjustment coder · Sandra Nelson · Visit Dec 8, 2026
-Recognize the hold. Marcus can see the CDI hold in his work queue. He leaves Sandra’s case pending and switches to concurrent coding.
+00:01:54.260 --> 00:01:58.370
+Dr. Reed documents the rhythm problem
+and continues treatment.
 
 31
-00:04:05.250 --> 00:04:12.542
-Marcus Lee · Risk adjustment coder · Eleanor Grant · Visit Dec 26, 2026
-Open an unbilled encounter. Eleanor Grant’s visit is still open for billing. Marcus checks the documentation before a claim goes out.
+00:01:59.053 --> 00:02:02.023
+The next code is for COPD.
 
 32
-00:04:12.542 --> 00:04:21.750
-Marcus Lee · Risk adjustment coder · Eleanor Grant · Visit Dec 26, 2026
-Spot a stage discrepancy. The history lists chronic kidney disease (CKD) stage 3a. The assessment says stage 3b. Marcus cannot choose a stage from lab results alone.
+00:02:02.491 --> 00:02:04.898
+Dr. Reed describes it as stable,
 
 33
-00:04:21.750 --> 00:04:29.167
-Marcus Lee · Risk adjustment coder · Eleanor Grant · Visit Dec 26, 2026
-Pend and refer. Marcus records the conflicting statements in an internal referral to CDI. The code remains unassigned.
+00:02:04.898 --> 00:02:08.651
+checks inhaler technique,
+and continues the medication.
 
 34
-00:04:29.167 --> 00:04:37.250
-Maya Torres · CDI specialist · Eleanor Grant · Visit Dec 26, 2026
-Review the same-day note. Maya opens the concurrent CDI queue. She checks the coder’s referral against both sections of Dr. Naomi Brooks’s note.
+00:02:09.002 --> 00:02:11.412
+Marcus keeps that code as well.
 
 35
-00:04:37.250 --> 00:04:45.667
-Maya Torres · CDI specialist · Eleanor Grant · Visit Dec 26, 2026
-Ask which stage applies. From the clinical question — “Based on your independent assessment, please clarify the kidney diagnosis and stage, if applicable, for this visit.”
+00:02:12.147 --> 00:02:16.183
+Look at the next claim line.
+It lists severe obesity.
 
 36
-00:04:45.667 --> 00:04:53.958
-Maya Torres · CDI specialist · Eleanor Grant · Visit Dec 26, 2026
-Queue the question. Maya checks that the question allows for uncertainty, then queues it. The demo can now simulate Dr. Brooks’s signed addendum.
+00:02:16.183 --> 00:02:19.953
+The history says it resolved
+after sustained weight loss.
 
 37
-00:04:53.958 --> 00:05:02.917
-Naomi Brooks, MD · Clinician • simulated · Eleanor Grant · Visit Dec 26, 2026
-Read the signed addendum. From the signed addendum — “Chronic kidney disease is stage 3b. The stage 3a entry in the history was carried forward in error.”
+00:02:20.613 --> 00:02:22.406
+Before proposing a deletion,
 
 38
-00:05:02.917 --> 00:05:10.667
-Maya Torres · CDI specialist · Eleanor Grant · Visit Dec 26, 2026
-Check the response. Maya compares the response with the signed addendum. The clinician resolved the discrepancy, so Maya closes the query.
+00:02:22.406 --> 00:02:25.373
+Marcus checks the rest
+of the year’s encounters.
 
 39
-00:05:10.667 --> 00:05:18.208
-Maya Torres · CDI specialist · Eleanor Grant · Visit Dec 26, 2026
-Return the chart to coding. Maya records where the clarification appears and completes the concurrent CDI review. The coder can now recheck the source.
+00:02:26.076 --> 00:02:28.505
+He needs to know whether the diagnosis
 
 40
-00:05:18.208 --> 00:05:26.375
-Marcus Lee · Risk adjustment coder · Eleanor Grant · Visit Dec 26, 2026
-Assign N18.32. Marcus verifies the signed clarification before assigning N18.32 for chronic kidney disease, stage 3b.
+00:02:28.505 --> 00:02:31.326
+was supported anywhere else
+in the review period.
 
 41
-00:05:26.375 --> 00:05:33.875
-Marcus Lee · Risk adjustment coder · Eleanor Grant · Visit Dec 26, 2026
-Finish the pre-bill review. The code goes on the pre-bill worksheet. There is no submitted claim to adjust for this encounter.
+00:02:32.040 --> 00:02:36.347
+He finds no support for active
+severe obesity in the other encounters.
 
 42
-00:05:33.875 --> 00:05:41.333
-Daniel Kim · Manager · Team insights · Review year 2026
-Review the team’s work. Daniel checks coding activity, then switches to CDI activity. He filters by Maya Torres to review her documentation work.
+00:02:36.347 --> 00:02:38.325
+So he selects Delete,
 
 43
-00:05:41.333 --> 00:05:49.958
-Daniel Kim · Manager · Team insights · Review year 2026
-Track outstanding replies. Maya finished three reviews. Margaret’s reminder is queued. Sandra’s query is still open, and Eleanor’s query is closed.
+00:02:38.325 --> 00:02:42.295
+confirms he’s reviewed the full year,
+and records why.
 
 44
-00:05:49.958 --> 00:05:58.458
-Daniel Kim · Manager · Margaret Wilson · Visit Dec 14, 2026
-Reconcile the export lists. For Margaret, Daniel checks F33.1 in additions, E66.01 in deletions and Z59.41 in the separate non-payment list.
+00:02:42.726 --> 00:02:45.486
+This stages a proposed deletion
+for review.
 
 45
-00:05:58.458 --> 00:06:07.125
-Daniel Kim · Manager · Humana Gold Plus · Review year 2026
-Prepare a test file. Daniel selects Humana Gold Plus, checks the service date and code, and downloads one proposed addition. No claim is transmitted.
+00:02:46.267 --> 00:02:48.617
+Now we have the opposite situation.
 
 46
-00:06:07.125 --> 00:06:15.833
-Ava Morgan · Administrator · Activity log · Review date Dec 26, 2026
-Trace the decisions. Ava reviews the audit policy and filters the activity log for Margaret. She checks who made each decision and when.
+00:02:48.990 --> 00:02:52.380
+A diagnosis is documented
+but missing from the claim.
 
 47
-00:06:15.833 --> 00:06:25.833
-Aster CDI · Case outcomes
-Margaret’s changes passed audit. A visit reminder is queued. Sandra’s coding remains on hold. Eleanor’s signed clarification supports N18.32 on the pre-bill worksheet. No live submissions.
+00:02:52.883 --> 00:02:57.453
+Dr. Reed documents recurrent,
+moderate major depressive disorder.
+
+48
+00:02:57.793 --> 00:03:01.433
+The plan is to continue
+medication and counseling.
+
+49
+00:03:02.057 --> 00:03:05.807
+The screening score by itself
+wouldn’t establish the diagnosis.
+
+50
+00:03:06.169 --> 00:03:09.509
+The signed assessment and treatment plan
+support adding it.
+
+51
+00:03:09.621 --> 00:03:12.301
+Now Marcus selects Add to claim.
+
+52
+00:03:13.009 --> 00:03:15.981
+The clinician also documented
+food insecurity
+
+53
+00:03:15.981 --> 00:03:18.577
+and a referral to social work.
+
+54
+00:03:18.577 --> 00:03:23.027
+Marcus puts that finding
+on the separate nonpayment list.
+
+55
+00:03:23.890 --> 00:03:26.232
+The cardiologist documented
+
+56
+00:03:26.232 --> 00:03:30.368
+chronic diastolic heart failure
+in December of 2025.
+
+57
+00:03:30.368 --> 00:03:35.618
+That history alone can’t support
+coding it for this December’s visit.
+
+58
+00:03:35.958 --> 00:03:39.298
+Marcus refers the finding to CDI.
+
+59
+00:03:39.927 --> 00:03:42.916
+Before he finishes,
+he checks the summary.
+
+60
+00:03:42.916 --> 00:03:45.486
+Three diagnoses stay on the claim.
+
+61
+00:03:45.844 --> 00:03:48.654
+He’s proposing one deletion
+and one addition.
+
+62
+00:03:49.024 --> 00:03:50.614
+He confirms the review.
+
+63
+00:03:51.990 --> 00:03:56.790
+The auditor independently checks
+both proposed claim changes.
+
+64
+00:03:58.161 --> 00:04:00.867
+She compares the deletion rationale
+
+65
+00:04:00.867 --> 00:04:04.251
+with the signed history
+and the other encounters.
+
+66
+00:04:05.636 --> 00:04:08.548
+Then she verifies
+the depression diagnosis
+
+67
+00:04:08.548 --> 00:04:11.276
+and treatment in the assessment and plan.
+
+68
+00:04:12.257 --> 00:04:16.297
+Select Pass review
+and record your findings.
+
+69
+00:04:16.937 --> 00:04:21.467
+In the history, you can see the result,
+the reviewer, and the date.
+
+70
+00:04:21.891 --> 00:04:23.471
+The audit has passed.
+
+71
+00:04:24.063 --> 00:04:26.743
+Let’s go back to Maya
+for pre-visit planning.
+
+72
+00:04:27.544 --> 00:04:30.864
+She opens Margaret’s appointment
+for December 29th.
+
+73
+00:04:31.369 --> 00:04:34.989
+Here’s the heart failure history
+that Marcus flagged for her.
+
+74
+00:04:35.277 --> 00:04:39.427
+Maya compares the cardiology note
+with the recent office visit.
+
+75
+00:04:39.855 --> 00:04:43.032
+The older list includes furosemide.
+
+76
+00:04:43.032 --> 00:04:45.829
+It doesn’t appear
+on the current pharmacy list.
+
+77
+00:04:46.493 --> 00:04:49.340
+Maya prepares a reminder for Dr. Reed.
+
+78
+00:04:49.340 --> 00:04:52.785
+She asks the clinician
+to reconcile the medications
+
+79
+00:04:52.785 --> 00:04:55.830
+and assess the heart condition
+if it’s relevant.
+
+80
+00:04:56.870 --> 00:05:00.382
+Maya checks the draft
+and queues it for the upcoming visit.
+
+81
+00:05:00.821 --> 00:05:03.601
+She finishes planning,
+then opens Follow-up.
+
+82
+00:05:04.250 --> 00:05:06.920
+Nothing has changed on the earlier claim.
+
+83
+00:05:07.807 --> 00:05:10.937
+Let’s switch back to Marcus
+for a concurrent review.
+
+84
+00:05:11.516 --> 00:05:16.547
+He opens the Concurrent tab
+for our second patient, Eleanor Grant.
+
+85
+00:05:16.547 --> 00:05:20.067
+Her visit is documented,
+but it hasn’t been billed yet.
+
+86
+00:05:20.653 --> 00:05:26.313
+Look at the history.
+It says chronic kidney disease, stage 3a.
+
+87
+00:05:26.313 --> 00:05:31.435
+Now look at the assessment.
+It says stage 3b.
+
+88
+00:05:31.435 --> 00:05:33.487
+Marcus can’t resolve that conflict
+
+89
+00:05:33.487 --> 00:05:36.195
+by picking a stage from the lab results.
+
+90
+00:05:37.203 --> 00:05:41.693
+Marcus selects Request CDI review
+and describes both entries.
+
+91
+00:05:42.240 --> 00:05:44.690
+This is an internal referral to Maya.
+
+92
+00:05:45.097 --> 00:05:48.587
+When he selects Pend and refer,
+coding goes on hold.
+
+93
+00:05:51.690 --> 00:05:54.820
+Maya checks both entries
+in the original note,
+
+94
+00:05:54.820 --> 00:05:57.851
+then prepares a question for Dr. Brooks.
+
+95
+00:05:57.851 --> 00:06:02.551
+The question includes both stages
+and the date of service.
+
+96
+00:06:03.113 --> 00:06:05.162
+Notice what Maya asks.
+
+97
+00:06:05.162 --> 00:06:07.872
+Which stage, if any,
+applies to this visit?
+
+98
+00:06:08.438 --> 00:06:10.820
+She leaves the answer to Dr. Brooks,
+
+99
+00:06:10.820 --> 00:06:13.848
+including the option to say it’s unclear.
+
+100
+00:06:14.366 --> 00:06:17.406
+Maya checks the draft
+and queues the question.
+
+101
+00:06:18.323 --> 00:06:23.433
+For this demonstration,
+I’ll simulate a signed clarification.
+
+102
+00:06:23.433 --> 00:06:29.341
+Dr. Brooks clarifies that Eleanor has
+stage 3b chronic kidney disease.
+
+103
+00:06:29.341 --> 00:06:33.811
+The stage 3a entry
+was carried forward in error.
+
+104
+00:06:34.208 --> 00:06:36.708
+The original note is still available.
+
+105
+00:06:37.833 --> 00:06:39.643
+Maya reads the response.
+
+106
+00:06:39.942 --> 00:06:42.572
+The clinician has resolved
+the discrepancy.
+
+107
+00:06:43.396 --> 00:06:46.729
+She finishes the review
+and returns the chart to coding.
+
+108
+00:06:47.990 --> 00:06:50.088
+Back in the concurrent queue,
+
+109
+00:06:50.088 --> 00:06:54.600
+Marcus reopens Eleanor’s chart
+and checks the signed clarification.
+
+110
+00:06:54.954 --> 00:06:59.938
+He can now assign the code
+for stage 3b chronic kidney disease.
+
+111
+00:06:59.938 --> 00:07:03.466
+He verifies the code
+on the pre-bill worksheet
+
+112
+00:07:03.466 --> 00:07:05.198
+and confirms the review.
+
+113
+00:07:06.123 --> 00:07:09.103
+Now let’s see how Daniel
+tracks the team’s work.
+
+114
+00:07:09.589 --> 00:07:14.829
+In Team insights, he selects
+CDI activity and filters for Maya.
+
+115
+00:07:15.217 --> 00:07:17.230
+She’s completed three reviews.
+
+116
+00:07:17.230 --> 00:07:19.134
+Eleanor’s query is closed,
+
+117
+00:07:19.134 --> 00:07:21.872
+and Margaret’s visit reminder
+is still queued.
+
+118
+00:07:22.277 --> 00:07:26.747
+In Exports, Daniel checks
+Margaret’s proposed changes.
+
+119
+00:07:27.206 --> 00:07:30.663
+The addition and deletion
+are on separate lists.
+
+120
+00:07:30.663 --> 00:07:33.913
+Food insecurity is
+on the non-payment list.
+
+121
+00:07:34.240 --> 00:07:38.530
+Eleanor’s visit isn’t in these files
+because it hasn’t been billed.
+
+122
+00:07:39.170 --> 00:07:44.080
+Daniel filters by payer and previews
+the file for Margaret’s addition.
+
+123
+00:07:44.506 --> 00:07:47.241
+He checks the patient,
+the date of service,
+
+124
+00:07:47.241 --> 00:07:50.166
+and the diagnosis before downloading.
+
+125
+00:07:50.671 --> 00:07:52.810
+This creates a sample file.
+
+126
+00:07:52.810 --> 00:07:55.150
+Nothing is sent to a payer.
+
+127
+00:07:56.097 --> 00:08:01.907
+Finally, Ava, the administrator,
+opens the review policy.
+
+128
+00:08:02.782 --> 00:08:08.172
+She searches the activity log
+for Margaret to see who did what.
+
+129
+00:08:09.577 --> 00:08:12.581
+Both charts started
+with the same question.
+
+130
+00:08:12.581 --> 00:08:15.381
+Is the documentation
+clear enough to code?
+
+131
+00:08:16.092 --> 00:08:19.797
+For Margaret,
+the signed note gave us the answer.
+
+132
+00:08:19.797 --> 00:08:21.859
+For Eleanor, it took a question,
+
+133
+00:08:21.859 --> 00:08:25.787
+a clinician’s clarification,
+and a final check by the coder.

@@ -61,8 +61,8 @@ try {
     await file.delete()
   }
   await page.goto(watch.href + '#retrospective-cdi', { waitUntil: 'domcontentloaded' })
-  await ready(1080)
-  await at(204.333)
+  await ready(1920)
+  await at(14.767)
   assert.ok(await video.evaluate((v) => v.paused))
   await video.evaluate((v) => {
     for (const track of v.textTracks)
@@ -86,19 +86,25 @@ try {
   const options = await picker
     .locator('option[data-chapter]')
     .evaluateAll((items) => items.map((o) => ({ name: o.dataset.chapter, value: o.value })))
-  assert.equal(timeline.chapters.length, 8)
+  assert.equal(timeline.chapters.length, 14)
   assert.deepEqual(
     timeline.chapters,
     options.map((o) => Number(o.value)),
   )
-  assert.equal(timeline.captions.length, 47)
+  assert.equal(timeline.captions.length, 133)
   let end = 0
   for (const [start, stop] of timeline.captions) {
-    assert.equal(start, end)
+    assert.ok(start >= end && start - end < 4)
     assert.ok(stop > start)
     end = stop
   }
-  assert.ok(Math.abs(timeline.duration - end) < 0.01)
+  assert.ok(end <= timeline.duration && timeline.duration - end < 3)
+  assert.ok(Math.abs(timeline.duration - 507.633) < 0.1)
+  assert.ok(await video.evaluate((v) => v.videoHeight === 1080 && !v.muted && v.volume > 0 && !v.defaultMuted))
+  assert.equal(new Set(options.map((o) => o.name)).size, options.length)
+  assert.ok(options.some((o) => o.name === 'query'))
+  assert.ok(options.some((o) => o.name === 'pre-bill'))
+  assert.ok(options.some((o) => o.name === 'exports'))
   for (const option of options) {
     await picker.selectOption(option.value)
     assert.equal(new URL(page.url()).hash, '#' + option.name)
@@ -117,17 +123,37 @@ try {
   await ready(1920)
   await at(171)
   assert.ok(await video.evaluate((v) => v.paused && v.playbackRate === 1.25))
-  await verifyDownload('Aster-CDI-wide.mp4')
+  assert.equal(
+    await video.evaluate((v) => v.currentSrc),
+    await page.locator('.download').evaluate((a) => a.href),
+  )
+  assert.equal(await hash('public/video/Aster-CDI.mp4'), await hash('public/video/Aster-CDI-wide.mp4'))
+  const box = await video.boundingBox()
+  assert.ok(box.width >= height - 1 && box.height >= width - 1)
+  await page.locator('.controls').scrollIntoViewIfNeeded()
+  await picker.selectOption({ label: '5:51 · CDI and clinician clarification' })
+  await at(350.7)
+  assert.ok((await video.boundingBox()).y >= -1)
+  await video.evaluate((v) => {
+    v.pause()
+    v.currentTime = 171
+  })
+  await at(171)
   await video.evaluate((v) => v.play())
   await page.waitForFunction(() => document.querySelector('video').currentTime > 171.25)
   await page.setViewportSize({ width, height })
-  await ready(1080)
+  await ready(1920)
   await page.waitForFunction(() => {
     const v = document.querySelector('video')
     return !v.paused && v.currentTime > 171.5 && v.currentTime < 180 && v.playbackRate === 1.25
   })
+  // Check the browser decoded the voice track, not just the metadata.
+  await page.waitForFunction(() => document.querySelector('video').webkitAudioDecodedByteCount > 0)
+  await video.evaluate((v) => v.pause())
   assert.deepEqual(errors, [])
-  console.log('Player verified. Deep link, all chapter jumps, captions, range requests and rotation passed.')
+  console.log(
+    'Player verified. Audio playback, deep link, chapter jumps, captions, range requests and rotation passed.',
+  )
 } finally {
   await browser?.close()
   await server.close()

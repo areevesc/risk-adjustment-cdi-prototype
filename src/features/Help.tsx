@@ -154,13 +154,13 @@ export function Help() {
               </div>
               {!hosted && (
                 <a
-                  href={import.meta.env.BASE_URL + 'video/?v=care26'}
+                  href={import.meta.env.BASE_URL + 'video/?v=voice26'}
                   className="resource"
                   target="_blank"
                   rel="noreferrer"
                 >
                   <CirclePlay size={18} aria-hidden="true" />
-                  Watch the six-part coding and CDI walkthrough
+                  Watch the narrated coding and CDI walkthrough
                 </a>
               )}
               <SearchBox value={q} onChange={search} placeholder="Search guides, rules or terminology" />
