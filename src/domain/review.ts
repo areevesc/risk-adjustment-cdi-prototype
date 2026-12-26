@@ -34,6 +34,7 @@ export function canEdit(r: Review, person: Staff) {
   )
 }
 export function canWork(r: Review, actor: Staff) {
+  if (actor.disabled) return false
   return canEdit(r, actor) || (r.status === 'In audit' && canAudit(actor))
 }
 export const issueLabels = (d: Source) => {
@@ -110,12 +111,20 @@ export function blocked(c: Chart, f: Finding, action: Opinion) {
   }
   return ''
 }
+// A supported, unchanged claim is a distinct outcome. It must never count as
+// a human agreement, a manual validation toward the HCC rule, or a new claim.
+export function mayRetain(c: Chart, r: Review, f: Finding) {
+  return f.bucket === 'validated' && !!f.claim && !r.reopened?.includes(f.id) && !blocked(c, f, 'Validate')
+}
+export function independent(r: Review, id: string) {
+  return r.completedBy !== id && !Object.values(r.decisions).some((d) => d.by === id)
+}
 export function derived(c: Chart, r: Review, threshold: number) {
   const outcomes: Record<string, Outcome> = { ...r.decisions }
   const positives = c.findings.filter((f) => ['Validate', 'Add to claim'].includes(r.decisions[f.id]?.action))
   const taken = positives.flatMap((f) => hccs(f.code, c.sex).map((h) => ({ f, h })))
   for (const f of c.findings) {
-    if (r.decisions[f.id]) continue
+    if (r.decisions[f.id] || (f.bucket === 'validated' && r.reopened?.includes(f.id))) continue
     const ns = hccs(f.code, c.sex)
     if (!ns.length) continue
     const same = positives.filter((x) => shares(f, x, c))
@@ -141,16 +150,28 @@ export function derived(c: Chart, r: Review, threshold: number) {
     )
       auto(validated[0], 'HCC supported by ' + validated[0].code)
   }
+  if (r.completed && r.completedBy)
+    for (const id of r.retained || []) {
+      const f = c.findings.find((x) => x.id === id)
+      if (f && !outcomes[id] && mayRetain(c, r, f))
+        outcomes[id] = {
+          action: 'Validate',
+          automatic: 'Claim retained without change',
+          by: r.completedBy,
+          at: r.completed,
+          aiShown: false,
+        }
+    }
   return outcomes
 }
 export function canCommit(c: Chart, r: Review, threshold: number) {
   const resolved = derived(c, r, threshold)
-  return c.findings.every((f) => resolved[f.id])
+  return c.findings.every((f) => !!resolved[f.id] || (!r.completed && mayRetain(c, r, f)))
 }
 export const disagrees = (f: Finding, d?: Decision) => !!d && d.action !== f.suggestion
-export function destination(c: Chart, r: Review, d: Decision) {
+export function destination(c: Chart, r: Review, d: Decision, f?: Finding) {
   if (d.action === 'Delete') return 'Deletions'
-  if (d.action === 'Add to claim') return 'Additions'
+  if (d.action === 'Add to claim') return f?.program ? 'Non-payment list' : 'Additions'
   if (d.action === 'Disagree' && d.reason === 'Other') return 'Audits'
   if (
     c.year === defaultYear &&
@@ -162,9 +183,24 @@ export function destination(c: Chart, r: Review, d: Decision) {
 }
 export function draftQuery(c: Chart, f: Finding) {
   const lines = evidence(c, f)
-    .filter((x) => !['Registry', 'MOR', 'Payer', 'Claims'].includes(x.doc.kind))
+    .filter(
+      (x) =>
+        !['Registry', 'MOR', 'Payer', 'Claims'].includes(x.doc.kind) &&
+        (x.doc.kind !== 'Notes' || x.doc.eligibility?.signed),
+    )
+    .filter((x, i, all) => all.findIndex((y) => y.doc.id === x.doc.id) === i)
     .slice(0, 3)
-  const quotes = lines.map((x) => x.doc.title + ' (' + x.doc.date + ') — “' + x.line.text + '”')
+  const quotes = lines.map(
+    ({ doc, section, line }) =>
+      doc.title +
+      ' · ' +
+      section +
+      ' (' +
+      doc.date +
+      ') — “' +
+      (line.excerpt || line.text.replaceAll(' | ', ' • ')) +
+      '”',
+  )
   return [
     'Please clarify the clinical significance, if any, of the following information for this encounter.',
     ...quotes,

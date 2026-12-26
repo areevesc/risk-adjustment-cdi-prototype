@@ -8,12 +8,12 @@ import { Button, Details, Empty, Icon, Notice, PageHead, SearchBox } from '../ui
 const guides = [
   [
     'How do I work a chart?',
-    'Open a patient or choose Next chart for the first editable review. The selected condition on the right links to the corresponding source on the left. Use Next evidence to cycle between records. Select a highlighted line to return to the condition. On a phone, use Conditions and Patient chart to switch views.',
-    'Choose a disposition for each finding. Your draft is saved as you work. Pend to record a reason and release the chart. Complete review shows the remaining findings or a final decision list. Confirm completion to finalize it.',
+    'Use My stats for personal activity. Open a patient or choose Next chart for the first editable review. The selected condition on the right links to the corresponding source on the left. Use Next evidence to cycle between records. Select a highlighted line to return to the condition. On a phone, use Conditions and Patient chart to switch views.',
+    'Resolve each open issue. A supported validated claim can stay unchanged at completion. An auditor can require a new decision. Your draft is saved as you work. Pend to record a reason and release the chart. Complete review shows the remaining findings or a final decision list. Confirm completion to finalize it.',
   ],
   [
     'How do I check documentation?',
-    'Use the note selector or the Notes, Labs, Claims and More tabs. Search the chart with Ctrl or ⌘ and F. Select the signature badge for the encounter checks. Choose Flag note to route an eligibility issue or provider education request to audit.',
+    'Open a dated encounter or use Notes, Labs, Meds, Vitals, Claims and More. Filter notes by source eligibility. Expand Supporting evidence to see its authors, dates and eligibility. Search the chart with Ctrl or ⌘ and F. Select the signature badge for the encounter checks. Choose Flag note to route an eligibility issue or provider education request to audit.',
     'Look for monitoring, evaluation, assessment or treatment (MEAT) in the clinical context. The demo checks supplied eligibility flags and linked text. Use MEAT alongside the official coding guidelines. Do not code uncertain outpatient diagnoses as established conditions.',
   ],
   [
@@ -34,12 +34,12 @@ const guides = [
   [
     'How do queries and appointments work?',
     'A prospective finding can be accepted, declined or changed to a mapped alternative for clinician evaluation. Historic evidence may come from the prior three calendar years. A suggested condition is never automatically assigned to a claim.',
-    'A visit on file creates a query draft at completion. Without a visit, the finding stays on hold. Use Follow-up → Outreach to identify gaps and record visits. Scheduling converts holds to draft questions. Review each question for relevance and neutrality, then simulate a response and close the task. Nothing is sent externally.',
+    'Review options → Pre-visit brief gathers the appointment, questions, medications and recent results with links to their sources. A visit on file creates a query draft at completion. Without a visit, the finding stays on hold. Use Follow-up → Outreach to identify gaps and record visits. Scheduling converts holds to draft questions. Review each question for relevance and neutrality, then simulate a response and close the task. Nothing is sent externally.',
   ],
   [
     'How does an audit work?',
     'Send to audit preserves draft decisions and pauses the chart. Auditors and managers can review issues, select completed charts at random, or start an audit directly from a completed record. Completed reviews in audit are held from exports.',
-    'Only a different person can pass a completed chart. Return for correction can reopen specific findings and preserves the prior decisions. Resolve and resume coding closes an escalation without certifying the chart. See Settings → Activity log for the history.',
+    'A reviewer who signed or contributed to the case cannot pass it. Return for correction can reopen specific findings and preserves the prior decisions. Resolve and resume coding closes an escalation without certifying the chart. Open Review options → Notes & history to compare the original decisions with corrections.',
   ],
   [
     'How is RAF calculated?',
@@ -48,8 +48,13 @@ const guides = [
   ],
   [
     'What can a manager do?',
-    'In the work queue, choose Assign to reassign open charts or arrange temporary coverage. A manager can release a stale lock with a reason. Team insights includes reviewer productivity, payer and provider trends, RAF sums and averages, quality and agreement. Select a row or metric to see its members.',
+    'In the work queue, choose Assign to reassign open charts or arrange temporary coverage. A manager can release a stale lock with a reason. Team insights includes reviewer productivity, payer and provider trends, RAF sums and averages, quality and agreement. Open Review exceptions to inspect conflicting evidence, source issues, corrections and scheduling gaps. Select a row or metric to see the underlying chart.',
     'Use Data imports for synthetic training charts and appointment schedules. Exports separates additions, deletions and non-payment items by payer. Batches prevent duplicates and stay available in history. Staging layouts require validation against actual companion guides before operational use.',
+  ],
+  [
+    'How do locks and role changes work?',
+    'CDI Coder combines the coding and CDI workflows in the design. Open the same chart in two tabs. Only the first reviewer can edit. The other can read the chart and request edit access once it is released. Leaving or pending the chart releases the lock.',
+    'A visible review renews its lock every 40 seconds. If updates stop, the lock expires after two minutes. A manager or administrator can release a lock with a recorded reason. The previous session cannot save further changes until it reacquires the chart.',
   ],
   [
     'Who can see my data?',
@@ -60,8 +65,15 @@ const guides = [
 const cases = [
   [0, 'Complete a chart', 'Review all four types of findings.'],
   [8, 'Check repeated HCCs', 'Inspect same-category validation and overlap.'],
+  [9, 'Resolve conflicting echos', 'Compare the outside result and current study.'],
   [10, 'Compare disease stages', 'Review a higher category and prior evidence.'],
+  [11, 'Review an acute episode', 'See why the acute diagnosis cannot carry forward.'],
   [12, 'Inspect an unsigned source', 'Check an ineligible note before adding a code.'],
+  [16, 'Check the service code', 'Inspect the CPT on the supporting note.'],
+  [22, 'Check provider eligibility', 'Identify the source of a care coordination note.'],
+  [34, 'Check the service channel', 'Compare a telephone call with an office visit.'],
+  [36, 'Read pathology', 'Follow the older gastroenterology and biopsy reports.'],
+  [45, 'Audit a completed chart', 'Use the Auditor role to pass or return the sample.'],
   [64, 'Review a prior year', 'See the restrictions on prospective routing.'],
 ] as const
 const links = [

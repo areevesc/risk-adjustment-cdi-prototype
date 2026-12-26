@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../src/domain/schema'
 import { roles, shortId, type Staff } from '../src/domain/types'
 import { initial } from '../src/domain/seed'
 import { command } from '../src/domain/validation'

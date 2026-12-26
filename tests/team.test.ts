@@ -169,3 +169,76 @@ describe('Workspace boundary', () => {
     )
   })
 })
+
+describe('Team role permissions and chart handoff', () => {
+  test('every role is checked by the service and an active editor loses the lease after a role change', async () => {
+    const id = await create(),
+      manager = 'test-manager',
+      backup = 'test-backup',
+      admin = 'test-admin'
+    await enroll(id, manager, 'Manager')
+    await enroll(id, admin, 'Administrator')
+    await enroll(id, auditor, 'Auditor')
+    await enroll(id, coder)
+    await enroll(id, backup)
+    const members = (await get(me, id)).users
+    const actor = (name: string) => members.find((u) => u.name === name)!
+    for (const who of [manager, auditor, coder]) {
+      await call(who, 'invite', { workspace: id, role: 'Manager' }, 403)
+      await send(who, id, { type: 'settings', ai: false, sampleRate: 65 }, 409)
+      await send(who, id, { type: 'reset' }, 409)
+      await send(who, id, { type: 'member', user: actor(backup).id, role: 'Manager', disabled: false }, 409)
+    }
+    for (const who of [coder, auditor]) {
+      await send(who, id, { type: 'assign', owner: actor(coder).id, charts: [chart] }, 409)
+      await send(
+        who,
+        id,
+        { type: 'batch', kind: 'Additions', payer: 'Humana Gold Plus', year: 2026, keys: ['example'] },
+        409,
+      )
+      await send(who, id, { type: 'override', chart, reason: 'No lock override permission' }, 409)
+    }
+    await send(admin, id, { type: 'settings', ai: false, sampleRate: 65 })
+    expect((await get(coder, id)).settings).toMatchObject({ ai: false, sampleRate: 65 })
+    await send(manager, id, { type: 'assign', owner: actor(coder).id, charts: [chart] })
+    await send(coder, id, { type: 'acquire', chart })
+    await send(backup, id, { type: 'acquire', chart }, 409, token2)
+    await send(auditor, id, { type: 'acquire', chart }, 409, token2)
+    await send(manager, id, { type: 'assign', owner: actor(backup).id, charts: [chart] }, 409)
+    await send(manager, id, { type: 'override', chart, reason: 'Night team is taking over.' })
+    await send(coder, id, { type: 'decide', chart, finding: 'f0', action: 'Validate', aiShown: true }, 409)
+    await send(manager, id, { type: 'assign', owner: actor(backup).id, charts: [chart] })
+    await send(backup, id, { type: 'acquire', chart }, 200, token2)
+    await send(
+      backup,
+      id,
+      { type: 'decide', chart, finding: 'f0', action: 'Validate', aiShown: true },
+      200,
+      token2,
+    )
+    expect((await get(me, id)).reviews[chart].decisions.f0.aiShown).toBe(false)
+    await send(admin, id, { type: 'member', user: actor(backup).id, role: 'Auditor', disabled: false })
+    const review = (await get(backup, id)).reviews[chart]
+    expect(review.lock).toBeUndefined()
+    expect(review.decisions.f0.by).toBe(actor(backup).id)
+    await send(backup, id, { type: 'acquire', chart }, 409, token2)
+    await send(backup, id, { type: 'renew', chart }, 409, token2)
+    await send(manager, id, { type: 'assign', owner: actor(coder).id, charts: [chart] })
+    await send(coder, id, { type: 'acquire', chart })
+    await send(coder, id, { type: 'escalate', chart, reason: 'Check the service date.', to: 'Auditor' })
+    await send(auditor, id, { type: 'acquire', chart })
+    const audit = (await get(auditor, id)).audits.find((a) => a.chart === chart && !a.result)!
+    expect(audit.assigned).toBe(actor(auditor).id)
+    await send(auditor, id, {
+      type: 'audit',
+      chart,
+      audit: audit.id,
+      result: 'Resolved',
+      feedback: 'Date matches.',
+      findings: [],
+    })
+    await send(coder, id, { type: 'acquire', chart })
+    expect((await get(coder, id)).reviews[chart].decisions.f0.by).toBe(actor(backup).id)
+  })
+})

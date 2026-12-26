@@ -27,6 +27,11 @@ describe('Synthetic imports', () => {
       (c: (typeof feedCharts)[0]) => (c.findings[1].id = c.findings[0].id),
       (c: (typeof feedCharts)[0]) => (c.dob = '1982-01-01'),
       (c: (typeof feedCharts)[0]) => (c.findings[0].claim!.eligible = false),
+      (c: (typeof feedCharts)[0]) => c.findings[0].evidence.push(c.findings[0].evidence[0]),
+      (c: (typeof feedCharts)[0]) => (c.documents[0].sections[0].lines[0].excerpt = 'missing excerpt'),
+      (c: (typeof feedCharts)[0]) =>
+        (c.documents[0].sections[0].lines[0].mentions = [{ code: 'J44.9', phrase: 'altered excerpt' }]),
+      (c: (typeof feedCharts)[0]) => (c.documents[0].sections[0].columns = ['Test', 'Result']),
     ]) {
       const incoming = structuredClone(feedCharts[0])
       alter(incoming)
@@ -43,6 +48,10 @@ describe('Synthetic imports', () => {
     expect(c.documents.map((d) => d.kind)).toEqual(
       expect.arrayContaining(['Notes', 'History', 'Labs', 'Medications', 'Vitals']),
     )
+    expect(c.documents[0].encounter?.vitals).toEqual(['128/76', '75', '98%', '25.8'])
+    expect(c.documents[0].eligibility).toBeUndefined()
+    for (const kind of ['Medications', 'Labs', 'Vitals'])
+      expect(c.documents.find((d) => d.kind === kind)?.sections[0].columns?.length).toBeGreaterThan(2)
     expect(() => fromMock({ ...mockExample, problems: [] })).toThrow(/chronic/)
   })
   it('requires a test-labelled, single-patient R4 collection with linked records', () => {

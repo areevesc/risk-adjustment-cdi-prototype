@@ -38,6 +38,7 @@ import {
 import { canWork, canEdit, derived, currentLock, findLine, evidence, allCharts } from '../domain/review'
 import { raf, scoreReview } from '../domain/risk'
 import { Button, Confirm, Empty, Icon, Notice, StatusTag, Tabs } from '../ui/primitives'
+import { VisitBrief } from './VisitBrief'
 import { ClinicalPanel } from './ClinicalPanel'
 import { ConditionPanel } from './ConditionPanel'
 import {
@@ -58,6 +59,7 @@ type Dialog =
   | 'flag'
   | 'complete'
   | 'history'
+  | 'brief'
   | 'decision'
   | 'route'
   | 'note'
@@ -88,6 +90,7 @@ function Review({ c }: { c: Chart }) {
   const r = state.reviews[c.id]
   const [now, setNow] = useState(Date.now)
   const [dialog, show] = useState<Dialog>()
+  const [expanded, expand] = useState(false)
   const [mobile, setMobile] = useState<'Conditions' | 'Patient chart'>('Conditions')
   const [more, setMore] = useState(false),
     [hideAI, toggleAI] = useState(() => localStorage.getItem('aster.hideAI') === '1')
@@ -100,19 +103,30 @@ function Review({ c }: { c: Chart }) {
   const writable = !!owned && canEdit(r, actor),
     auditing = !!owned && !!audit && canAudit(actor)
   const outcomes = useMemo(() => derived(c, r, state.settings.threshold), [c, r, state.settings.threshold])
+  const flagged = audit?.doc ? c.documents.find((d) => d.id === audit.doc) : undefined
+  const flaggedLine = (f: Finding) => (flagged ? evidence(c, f).findIndex((x) => x.doc.id === flagged.id) : -1)
   const [selectedId, select] = useState<string | undefined>(
     () =>
       c.findings.find((f) => f.id === screen.focus)?.id ||
+      c.findings.find((f) => f.id === audit?.finding || flaggedLine(f) >= 0)?.id ||
+      c.findings.find((f) => r.reopened?.includes(f.id) && !outcomes[f.id])?.id ||
       c.findings.find((f) => !outcomes[f.id])?.id ||
       c.findings[0].id,
   )
   const selected = c.findings.find((f) => f.id === selectedId)
-  const [index, changeIndex] = useState(0)
-  const [docId, setDoc] = useState(() => (selected ? evidence(c, selected)[0]?.doc.id : c.documents[0].id))
+  const [index, changeIndex] = useState(() =>
+    selected && !screen.focus ? Math.max(0, flaggedLine(selected)) : 0,
+  )
+  const [docId, setDoc] = useState(() =>
+    !screen.focus && flagged ? flagged.id : selected ? evidence(c, selected)[index]?.doc.id : c.documents[0].id,
+  )
   const doc = c.documents.find((d) => d.id === docId) || c.documents[0]
   const interacted = useRef(!!screen.focus)
   const [focus, locate] = useState<Focus>(() => ({
-    line: selected?.evidence[0] || '',
+    line:
+      !screen.focus && flagged && (!selected || flaggedLine(selected) < 0)
+        ? ''
+        : selected?.evidence[index] || '',
     stamp: 0,
   }))
   const risk = useMemo(() => scoreReview(c, r, state.tasks), [c, r, state.tasks])
@@ -158,6 +172,15 @@ function Review({ c }: { c: Chart }) {
           document.querySelector<HTMLElement>('.conditions')
     if (target) target.scrollIntoView({ block: mobile === 'Patient chart' && focus.line ? 'center' : 'start' })
   }, [selectedId, mobile, mobile === 'Patient chart' ? focus : null])
+  function jumpFromDialog(line: string) {
+    close()
+    const f = c.findings.find((f) => f.evidence.includes(line))
+    if (f) {
+      select(f.id)
+      changeIndex(f.evidence.indexOf(line))
+    }
+    jump(line)
+  }
   function switchMobile(tab: 'Conditions' | 'Patient chart') {
     interacted.current = true
     setMobile(tab)
@@ -174,6 +197,7 @@ function Review({ c }: { c: Chart }) {
     }
   }
   function choose(f?: Finding, scroll = true) {
+    expand(false)
     select(f?.id)
     changeIndex(0)
     if (f && scroll) jump(f.evidence[0], false)
@@ -343,6 +367,12 @@ function Review({ c }: { c: Chart }) {
                     Add review note
                   </button>
                 )}
+                {c.year === 2026 && (
+                  <button onClick={() => option('brief')}>
+                    <CalendarDays />
+                    Pre-visit brief
+                  </button>
+                )}
                 <button onClick={() => option('risk')}>
                   <ListChecks />
                   RAF breakdown
@@ -399,7 +429,9 @@ function Review({ c }: { c: Chart }) {
         <div className="patient-id">
           <h2>{c.name}</h2>
           <div className="identity">
-            <span title="Date of birth">{dateText(c.dob)}</span>
+            <span title="Date of birth" aria-label={'Date of birth ' + dateText(c.dob)}>
+              {dateText(c.dob)}
+            </span>
             <span>{c.memberId}</span>
             <span>{c.payer}</span>
             {c.year === 2026 ? (
@@ -459,6 +491,11 @@ function Review({ c }: { c: Chart }) {
         <Notice>
           <b>Audit · {audit.source}</b> {audit.reason}
           {!canAudit(actor) && ' This review is paused.'}
+          {canAudit(actor) && !owned && (
+            <Button variant="link" onClick={acquire}>
+              Open for audit
+            </Button>
+          )}
         </Notice>
       ) : isFinal(r) ? (
         <Notice tone="success">
@@ -498,7 +535,13 @@ function Review({ c }: { c: Chart }) {
       <div className="mobile-split-tabs">
         <Tabs options={['Conditions', 'Patient chart'] as const} value={mobile} onChange={switchMobile} />
       </div>
-      <div className={'split ' + (mobile === 'Conditions' ? 'show-conditions' : 'show-record')}>
+      <div
+        className={
+          'split ' +
+          (expanded ? 'record-expanded ' : '') +
+          (mobile === 'Conditions' ? 'show-conditions' : 'show-record')
+        }
+      >
         <ClinicalPanel
           showRecord={() => switchMobile('Patient chart')}
           c={c}
@@ -509,7 +552,13 @@ function Review({ c }: { c: Chart }) {
           navigate={navigate}
           onFlag={() => show('flag')}
           onNote={note}
-          onCondition={(f) => choose(f, false)}
+          expanded={expanded}
+          expand={expand}
+          onCondition={(f, id) => {
+            choose(f, false)
+            changeIndex(Math.max(0, f.evidence.indexOf(id)))
+            locate((x) => ({ line: id, stamp: x.stamp + 1 }))
+          }}
         />
         <ConditionPanel
           c={c}
@@ -529,6 +578,15 @@ function Review({ c }: { c: Chart }) {
           onSummary={() => show('complete')}
         />
       </div>
+      {dialog === 'brief' && (
+        <VisitBrief
+          c={c}
+          close={close}
+          jump={jumpFromDialog}
+          canSchedule={!isLocked && actor.role !== 'Auditor'}
+          plan={() => show('schedule')}
+        />
+      )}
       {dialog === 'risk' && <RiskDetail c={c} close={close} />}
       {dialog === 'decision' && selected && (
         <DecisionDialog
@@ -552,16 +610,7 @@ function Review({ c }: { c: Chart }) {
         />
       )}
       {dialog === 'schedule' && <ScheduleDialog c={c} close={close} />}
-      {dialog === 'history' && (
-        <HistoryDialog
-          c={c}
-          close={close}
-          jump={(line) => {
-            close()
-            jump(line)
-          }}
-        />
-      )}
+      {dialog === 'history' && <HistoryDialog c={c} close={close} jump={jumpFromDialog} />}
       {dialog === 'audit' && audit && (
         <AuditDialog
           c={c}

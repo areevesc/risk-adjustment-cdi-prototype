@@ -11,6 +11,8 @@ import {
 } from '../domain/types'
 import { roster, extras, referrals } from './roster'
 import { catalog } from './clinical'
+import { completeRecord } from './encounters'
+import { observations, studyText } from './observations'
 
 const providers = [
   'Evelyn Reed, MD',
@@ -112,7 +114,9 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
     provider,
     elig,
   )
-  const lab = source('Labs', dayOffset(lastVisit, -4), 'Results and diagnostics', 'Lab and diagnostic services')
+  // The four referred visits predate the primary care appointment by twelve days.
+  const specimen = dayOffset(lastVisit, [12, 16, 22, 34].includes(i) ? -16 : -4)
+  const lab = source('Labs', specimen, 'Results and diagnostics', 'Lab and diagnostic services')
   const claims = source('Claims', lastVisit, 'Medical claims · ' + year, payer)
   const meds = source('Medications', lastVisit, 'Medication reconciliation', provider)
   const vitals = source('Vitals', lastVisit, 'Office measurements', clinic)
@@ -136,15 +140,24 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
     findings: [],
   }
   const active = groups[0] + groups[2]
-  const bmi = active.includes('O') ? '41.2' : groups[1].includes('O') ? '26.1' : (22.6 + (i % 11)).toFixed(1)
-  const saturation = active.includes('W') ? '95% with home oxygen' : 96 + (i % 4) + '% on room air'
+  const bmi = active.includes('O')
+    ? observations(i).bmi
+    : groups[1].includes('O')
+      ? '26.1'
+      : (22.6 + (i % 11)).toFixed(1)
+  const transfer = active.includes('G')
+  const saturation = transfer
+    ? '91% on room air'
+    : active.includes('W')
+      ? '95% with home oxygen'
+      : 96 + (i % 4) + '% on room air'
   const vitalsText =
     'BP ' +
-    (118 + ((i * 13) % 21)) +
+    (transfer ? 156 : 118 + ((i * 13) % 21)) +
     '/' +
-    (68 + ((i * 7) % 13)) +
+    (transfer ? 92 : 68 + ((i * 7) % 13)) +
     ' mmHg   ·   HR ' +
-    (66 + ((i * 11) % 18)) +
+    (transfer ? 104 : 66 + ((i * 11) % 18)) +
     ' bpm   ·   SpO₂ ' +
     saturation +
     '   ·   BMI ' +
@@ -173,7 +186,7 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
   )
   add(admin, 'Risk model', 'CMS-HCC V28 · Community non-dual aged · 2026 reference coefficients')
   const a1c = active.includes('D')
-  if (a1c) add(note, 'History of present illness', catalog.D.concern)
+  if (a1c) add(note, 'History of present illness', studyText(catalog.D.concern, i))
   for (const token of [...active].slice(0, 3)) {
     if (token !== 'D' && !(i === 10 && token === 'K'))
       add(note, 'History of present illness', catalog[token].concern)
@@ -265,7 +278,7 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
         }
       }
       if (g === 0 || g === 2) {
-        const paragraph = item.name + ' — ' + item.evaluation + ' ' + item.plan
+        const paragraph = item.name + ' — ' + studyText(item.evaluation, i) + ' ' + item.plan
         const first = add(encounter, 'Assessment & plan', paragraph)
         f.evidence.push(first)
         const target = earlierStage
@@ -273,7 +286,9 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
           : /Echocardiogram|Ultrasound|OCT|radiograph/i.test(item.test)
             ? imaging
             : lab
-        f.evidence.push(add(target, earlierStage ? 'Prior results' : 'Diagnostic findings', item.test))
+        f.evidence.push(
+          add(target, earlierStage ? 'Prior results' : 'Diagnostic findings', studyText(item.test, i)),
+        )
         if (item.medication) f.evidence.push(add(meds, 'Active medications', item.medication))
         if (!exception) add(history, 'Active problems', item.name + ' · ' + item.code)
         if (g === 0) {
@@ -392,7 +407,7 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
     )
   if (meds.sections.length === 1)
     add(meds, 'Current therapies', 'Medication details are not available in this extract.')
-  return chart
+  return completeRecord(chart, i, groups, vitalsText)
 }
 export const baseCharts = [
   ...roster.map((r, i) => build(r, i, 2026)),

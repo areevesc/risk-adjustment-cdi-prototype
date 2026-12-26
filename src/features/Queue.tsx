@@ -420,10 +420,10 @@ export function Queue() {
       <section className="panel queue" aria-label="Patient work queue">
         <div className="q-toolbar">
           <Tabs
-            options={tabs}
+            options={[...tabs, 'My stats'] as const}
             value={tab}
             counts={{ 'All charts': charts.length }}
-            onChange={(t) => update({ tab: t })}
+            onChange={(t) => (t === 'My stats' ? go('stats') : update({ tab: t }))}
           />
           <div className="q-tools">
             <SearchBox value={search} onChange={(search) => update({ search })} />

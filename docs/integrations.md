@@ -6,15 +6,15 @@ Aster is a closed synthetic-data demonstration. File checks reject incompatible 
 
 Choose a manager or administrator. In **Data imports**, select the example format and choose **Try sample**. You can also use **Download** to inspect or modify the example and import the JSON file yourself. Confirm the preview to commit the entire file. A conflict rejects the whole import.
 
-The two external adapters support selected fields and a conservative list of chronic diagnoses in the training catalog. Neither adapter infers eligibility, MEAT, diagnoses from free text or the presence of a payer claim. Recognized historical codes enter prospective review. Supply a reconciled Aster packet for claim workflows.
+The two external adapters support selected fields and a conservative list of chronic diagnoses in the training catalog. Neither adapter infers eligibility, MEAT, diagnoses from free text or the presence of a payer claim. Recognized historical codes enter prospective review. Imported encounters without verified flags stay unverified. The chart displays supported results in labeled rows. Supply a reconciled Aster packet for claim workflows.
 
-| Format | Accepted input |
-| --- | --- |
-| Aster chart packet | JSON with format set to aster-cdi/1, synthetic set to true and an array named charts. See the downloaded packet, src/domain/types.ts and src/domain/validation.ts for the contract. |
-| Mock EMR | One serialized Patient from [Mock EMR Risk Adjustment](https://github.com/areevesc/Mock-EMR-Risk-Adjustment). Use the generated object including scenarioId, scenarioName, problem list, encounters, medication list, labs, vital signs, imaging and history. The generator's printable worksheet is not a JSON export. |
-| FHIR R4 subset | A collection Bundle tagged HTEST under meta.security using the v3-ActReason system. Include one Patient, at least one finished Encounter for 2026 and a recognized, active, confirmed ICD-10-CM Condition with recordedDate. Reference the same Patient by relative ID throughout. Observation and booked Appointment entries are optional. The demo supports no other resource types or reference retrieval. |
-| Schedule | UTF-8 CSV with the two columns memberId and date. One matching CY 2026 member per row, no duplicates. Dates use YYYY-MM-DD, December 27, 2026 through December 31, 2027. Download the template for sample IDs. |
-| Simulated feed | Replay 12 curated cases one by one or on a timer while the feed panel is open. The feed shares the same duplicate checks and limit as chart files. |
+| Format             | Accepted input                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aster chart packet | JSON with format set to aster-cdi/1, synthetic set to true and an array named charts. See the downloaded packet, src/domain/types.ts and src/domain/validation.ts for the contract.                                                                                                                                                                                                                           |
+| Mock EMR           | One serialized Patient from [Mock EMR Risk Adjustment](https://github.com/areevesc/Mock-EMR-Risk-Adjustment). Use the generated object including scenarioId, scenarioName, problem list, encounters, medication list, labs, vital signs, imaging and history. The generator's printable worksheet is not a JSON export.                                                                                       |
+| FHIR R4 subset     | A collection Bundle tagged HTEST under meta.security using the v3-ActReason system. Include one Patient, at least one finished Encounter for 2026 and a recognized, active, confirmed ICD-10-CM Condition with recordedDate. Reference the same Patient by relative ID throughout. Observation and booked Appointment entries are optional. The demo supports no other resource types or reference retrieval. |
+| Schedule           | UTF-8 CSV with the two columns memberId and date. One matching CY 2026 member per row, no duplicates. Dates use YYYY-MM-DD, December 27, 2026 through December 31, 2027. Download the template for sample IDs.                                                                                                                                                                                                |
+| Simulated feed     | Replay 12 curated cases one by one or on a timer while the feed panel is open. The feed shares the same duplicate checks and limit as chart files.                                                                                                                                                                                                                                                            |
 
 To export a synthetic Patient object from a developer copy of the legacy Mock EMR, attach the following function to a download button in the component that holds the generated patient. The separate generator repository is unchanged.
 
@@ -34,21 +34,21 @@ Chart files are limited to 1 MB, 12 records per packet and 60 additional records
 ### Source linkage
 
 - Each chart requires a unique ID and a unique member-year pair. Use unique document IDs, finding IDs and line IDs within the chart.
-- Link each finding to evidence by line ID. Supply the exact note or result, author, service date and structured eligibility flags. The demo relies on those declarations.
+- Link each finding to evidence by line ID. Supply the exact note or result, author, service date and structured eligibility flags. The demo relies on those declarations. The downloadable example includes encounter metadata, note sections and dated clinical tables. Unsupported or inconsistent data must be corrected before the packet can be imported.
 - Validated claims require an eligible claim in the same year and an eligible, signed encounter on the same date. There must be no claim object on a proposed addition or a CDI recapture finding.
 - Use the social-needs or quality-exclusion program marker only for a non-payment code. Unknown diagnosis codes cannot enter payment staging.
 - In the individual demo, application data stays in the browser. The Sites team workflow stores confirmed imports, notes, actions and tasks in the team database. All authorized members of the team may see the synthetic records. Clearing browser storage does not delete server data.
 
 ## Files leaving the demo
 
-Review worksheets, activity and statistics reports, follow-up lists and audit lists are CSV downloads. Files are escaped for spreadsheet use. Additions and deletions use separate illustrative layouts. The demonstration uses sample plan names. No payer has validated or endorsed a layout.
+Review worksheets, activity and statistics reports, exception lists, follow-up lists and audit lists are CSV downloads. Files are escaped for spreadsheet use. Additions and deletions use separate illustrative layouts. The demonstration uses sample plan names. No payer has validated or endorsed a layout.
 
-| Layout | Delimiter | Service dates | Diagnosis |
-| --- | --- | --- | --- |
-| Demo A | Pipe | YYYYMMDD | Undotted |
-| Demo B | Comma | YYYYMMDD | Undotted |
-| Demo C | Pipe | YYYY-MM-DD | Dotted |
-| Standard | Comma | YYYY-MM-DD | Dotted |
+| Layout   | Delimiter | Service dates | Diagnosis |
+| -------- | --------- | ------------- | --------- |
+| Demo A   | Pipe      | YYYYMMDD      | Undotted  |
+| Demo B   | Comma     | YYYYMMDD      | Undotted  |
+| Demo C   | Pipe      | YYYY-MM-DD    | Dotted    |
+| Standard | Comma     | YYYY-MM-DD    | Dotted    |
 
 Every staging record includes DEMO_ONLY. The alternate submission method (ASM) example, chart review record (CRR) deletion list and supplemental non-payment list are split by payer. A unique member review, finding and completion timestamp identify each staged line. The same line cannot enter multiple batches. Batch history can reproduce the file. Nothing posts to a clearinghouse, payer or CMS.
 

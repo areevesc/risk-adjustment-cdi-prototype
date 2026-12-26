@@ -7,5 +7,6 @@ import './styles/review.css'
 import './styles/workspace.css'
 import './styles/insights.css'
 import './styles/intake.css'
+import './styles/medical.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

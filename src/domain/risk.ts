@@ -1,4 +1,4 @@
-import model from './cms-model.json'
+import model from './cms-model.json' with { type: 'json' }
 import { type Chart, type Finding, type Review, type Task, type Bucket } from './types'
 const factors = model.factors as unknown as Record<string, [string, number]>
 const mapping: Record<string, number[]> = model.mappings

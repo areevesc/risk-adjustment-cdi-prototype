@@ -25,7 +25,16 @@ import {
   dateText,
   fullName,
 } from '../domain/types'
-import { actions, blocked, categoryName, destination, evidence, issueLabels, suggested } from '../domain/review'
+import {
+  actions,
+  blocked,
+  categoryName,
+  destination,
+  evidence,
+  issueLabels,
+  suggested,
+  mayRetain,
+} from '../domain/review'
 import { hccText } from '../domain/risk'
 import { useWorkspace } from '../session'
 import { Button, Icon, Notice } from '../ui/primitives'
@@ -63,6 +72,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
   const { c, r, selected, outcomes, index, writable, hideAI, onSelect, locate, onAction, undo, onNote } = props
   const { state } = useWorkspace()
   const [why, showWhy] = useState(false)
+  const [sources, showSources] = useState(false)
   const active = selected === f,
     resolved = outcomes[f.id],
     mapped = hccText(f.code, c.sex)
@@ -77,6 +87,8 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
     f.bucket === 'add' ? 'Add to claim' : f.bucket === 'delete' ? 'Delete' : 'Validate',
   )
   const op = actions(f)
+  const retainable = writable && !resolved && mayRetain(c, r, f)
+  const actionLabel = (a: Opinion) => (a === 'Add to claim' && f.program ? 'Add to list' : a)
   return (
     <article
       className={['condition', f.bucket, active ? 'active' : '', resolved ? 'resolved' : ''].join(' ')}
@@ -100,7 +112,11 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
         </span>
         {resolved && !active ? (
           <span className="tag decision-tag" title={resolved.automatic || resolved.action}>
-            {resolved.automatic ? 'Rule applied' : resolved.action}
+            {r.retained?.includes(f.id)
+              ? 'Kept'
+              : resolved.automatic
+                ? 'Rule applied'
+                : actionLabel(resolved.action)}
           </span>
         ) : (
           <span className="hcc">{mapped || f.program || 'Non-payment'}</span>
@@ -117,6 +133,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
               <Icon bucket={f.bucket} size={16} />
               {categoryName(f)}
             </span>
+            {f.program && <span className="program-name">{f.program} · Non-payment</span>}
             {f.claim && (
               <span className="claim-id">
                 {f.claim.id} · {dateText(f.claim.date, false)}
@@ -134,32 +151,112 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
             )}
           </div>
           <div className="evidence-label">
-            <span>
-              {f.bucket === 'delete'
-                ? 'Claim review'
-                : f.bucket === 'cdi'
-                  ? 'Historical evidence'
-                  : 'Supporting evidence'}
-            </span>
+            <button
+              aria-expanded={sources}
+              title="See all sources and eligibility"
+              onClick={() => showSources(!sources)}
+            >
+              <span>
+                {f.bucket === 'delete'
+                  ? 'Claim review'
+                  : f.bucket === 'cdi'
+                    ? 'Historical evidence'
+                    : 'Supporting evidence'}
+              </span>
+              {sources ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
             {refs.length > 0 && (
               <small>
                 {position + 1} of {refs.length}
               </small>
             )}
           </div>
+          {sources && (
+            <ol className="evidence-trail" aria-label="Source details">
+              {refs.map(({ doc, section, line }, n) => {
+                const eligible = doc.kind === 'Notes' && !issueLabels(doc).length
+                const issues = issueLabels(doc)
+                const historical = !doc.date.startsWith(String(c.year))
+                const claimDay = f.claim && doc.date === f.claim.date
+                const status = historical
+                  ? 'Prior year'
+                  : eligible
+                    ? f.claim
+                      ? claimDay
+                        ? 'Eligible source · Claim date'
+                        : 'Eligible source · Other date'
+                      : 'Eligible source'
+                    : doc.kind === 'Claims'
+                      ? 'Claim record'
+                      : issues.join(' · ')
+                return (
+                  <li key={line.id + '-' + n}>
+                    <button
+                      onClick={() => {
+                        locate(n, true)
+                        showSources(false)
+                      }}
+                      aria-current={position === n ? 'true' : undefined}
+                    >
+                      <span>{n + 1}</span>
+                      <span>
+                        <b>
+                          {dateText(doc.date)} · {doc.title}
+                        </b>
+                        <small>
+                          {doc.author} · {section}
+                        </small>
+                        <small
+                          className={
+                            doc.eligibility && issues.length
+                              ? 'issue'
+                              : eligible && !historical
+                                ? 'eligible'
+                                : ''
+                          }
+                        >
+                          {status}
+                          {historical && doc.eligibility && issues.length ? ' · ' + issues.join(' · ') : ''}
+                        </small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
           {ref ? (
             <div className="evidence">
               <button className="excerpt" title="Show evidence in chart" onClick={() => locate(position, true)}>
-                “{ref.line.text}”
+                “{ref.line.excerpt ?? ref.line.text.replaceAll(' | ', ' • ')}”
               </button>
               <div className="citation">
                 <button title={ref.doc.title} onClick={() => locate(position, true)}>
                   <FileText size={15} />
-                  <span>
-                    {ref.doc.kind === 'Notes' && ref.doc.id === 'd0' ? 'Progress note' : ref.doc.title}
-                  </span>{' '}
-                  · {dateText(ref.doc.date, ref.doc.date.slice(0, 4) !== String(c.year))}
+                  <span>{ref.doc.encounter?.service || ref.doc.kind}</span>
+                  <time dateTime={ref.doc.date}>· {dateText(ref.doc.date)}</time>
                 </button>
+                {refs.length > 1 && (
+                  <div className="reference-pages" role="group" aria-label="Evidence sources">
+                    {refs.map(({ doc, line }, n) => {
+                      const id = 'Evidence ' + (n + 1) + ' • ' + doc.title + ' • ' + dateText(doc.date)
+                      if (refs.length > 6 && Math.abs(n - position) > 1 && n !== 0 && n !== refs.length - 1)
+                        return null
+                      return (
+                        <button
+                          key={n + '-' + line.id}
+                          aria-label={id}
+                          title={id}
+                          aria-pressed={n === position}
+                          onClick={() => locate(n)}
+                        >
+                          {n + 1}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 {refs.length > 1 && (
                   <Button variant="link" onClick={() => locate((position + 1) % refs.length)}>
                     Next evidence
@@ -183,7 +280,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                 <strong>
                   {resolved.automatic
                     ? 'Rule applied'
-                    : resolved.action + (resolved.code ? ' · ' + resolved.code : '')}
+                    : actionLabel(resolved.action) + (resolved.code ? ' · ' + resolved.code : '')}
                 </strong>
                 {writable && !resolved.automatic && (
                   <Button icon={Undo2} variant="link" onClick={undo}>
@@ -196,7 +293,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
               ) : (
                 <>
                   <span>
-                    {fullName(state, resolved.by)} · {dateText(resolved.at)} · {destination(c, r, resolved)}
+                    {fullName(state, resolved.by)} · {dateText(resolved.at)} · {destination(c, r, resolved, f)}
                   </span>
                   {resolved.reason && <p>{resolved.reason}</p>}
                   {resolved.comment && <p>{resolved.comment}</p>}
@@ -209,10 +306,17 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                 <div className="recommend">
                   <button onClick={() => showWhy(!why)} aria-expanded={why}>
                     <Sparkles size={17} />
-                    Suggested<span className="tag">{rec || 'Auditor review'}</span>
+                    Suggested<span className="tag">{rec ? actionLabel(rec) : 'Auditor review'}</span>
                     <ChevronDown size={14} />
                   </button>
+                  {retainable && <span className="keep-claim">No change required</span>}
                 </div>
+              )}
+              {!ai && retainable && (
+                <p className="reason">No change required. This claim can be retained at completion.</p>
+              )}
+              {r.reopened?.includes(f.id) && (
+                <p className="reason">Returned for correction. An explicit decision is required.</p>
               )}
               {ai && why && <p className="reason">{f.rationale}</p>}
               {blockedAction && f.bucket !== 'cdi' && <p className="reason">{blockedAction}</p>}
@@ -229,7 +333,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                           variant={primary ? 'primary' : 'secondary'}
                           onClick={() => onAction(action)}
                         >
-                          {action}
+                          {actionLabel(action)}
                         </Button>
                       </span>
                     )
@@ -250,6 +354,7 @@ export function ConditionPanel(props: Props) {
   const { c, outcomes, selected, onSummary, writable, hideAI } = props
   const { state } = useWorkspace()
   const count = Object.keys(outcomes).length
+  const canKeep = c.findings.filter((f) => !outcomes[f.id] && mayRetain(c, props.r, f)).length
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const pane = list.current
@@ -298,11 +403,11 @@ export function ConditionPanel(props: Props) {
           )
         })}
       </div>
-      {count === c.findings.length && writable && (
+      {count + canKeep === c.findings.length && writable && (
         <div className="all-resolved">
           <span>
             <ShieldCheck size={18} />
-            All findings addressed
+            {canKeep ? 'Ready to complete' : 'All findings addressed'}
           </span>
           <Button variant="primary" className="sm" onClick={onSummary}>
             Review decisions

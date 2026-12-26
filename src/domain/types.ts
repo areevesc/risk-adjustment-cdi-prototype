@@ -7,7 +7,7 @@ export const bucketLabels: Record<Bucket, string> = {
   cdi: 'CDI recapture',
 }
 export const bucketDescriptions: Record<Bucket, string> = {
-  validated: 'On an eligible claim with supporting documentation. Confirm the evidence.',
+  validated: 'On an eligible claim with supporting documentation. Keep unchanged or review the evidence.',
   delete: 'On a claim with incomplete or conflicting support. Check the full year before deletion.',
   add: 'Not captured on the claim. Review current-year evidence and source eligibility.',
   cdi: 'Recapture and suspect conditions for provider review. Prior history alone cannot establish a diagnosis.',
@@ -48,7 +48,20 @@ export type Eligibility = {
   signed: boolean
   faceToFace: boolean
 }
-export type Line = { id: string; text: string }
+export type Line = { id: string; text: string; excerpt?: string; mentions?: { code: string; phrase: string }[] }
+export type Section = {
+  title: string
+  lines: Line[]
+  // Optional table heading for field-delimited clinical rows. Raw text is always searchable.
+  columns?: string[]
+}
+export type Encounter = {
+  specialty: string
+  location: string
+  service: string
+  time: string
+  vitals?: [string, string, string, string]
+}
 export type Source = {
   id: string
   kind: Kind
@@ -56,7 +69,8 @@ export type Source = {
   title: string
   author: string
   eligibility?: Eligibility
-  sections: { title: string; lines: Line[] }[]
+  encounter?: Encounter
+  sections: Section[]
 }
 export type Claim = { id: string; date: string; eligible: boolean }
 export const opinions = [
@@ -136,6 +150,8 @@ export type Review = {
   cover?: string
   lock?: Lock
   decisions: Record<string, Decision>
+  retained?: string[]
+  reopened?: string[]
   note?: string
   started?: string
   completed?: string
@@ -160,6 +176,9 @@ export type Audit = {
   closed?: string
   findings?: string[]
   prior?: Record<string, Decision>
+  retained?: string[]
+  doc?: string
+  finding?: string
 }
 export const taskTypes = [
   'Provider query',

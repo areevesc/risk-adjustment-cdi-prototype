@@ -60,7 +60,7 @@ export function downloadReview(c: Chart, state: State) {
         d?.comment,
         d && fullName(state, d.by),
         d?.at,
-        d && !d.automatic ? destination(c, r, d) : '',
+        d && !d.automatic ? destination(c, r, d, f) : '',
         evidence(c, f)
           .map((e) => e.doc.date + ' ' + e.doc.title + ' — ' + e.line.text)
           .join('\n'),

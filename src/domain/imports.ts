@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './schema'
 import { type Chart, type Source, type Kind, type Finding, type State, snapshotDay, defaultYear } from './types'
 import { normalize } from './risk'
 import { parsePacket, packet, scheduleSchema } from './validation'
@@ -151,6 +151,19 @@ const fhir = z.object({
 
 // No unstructured inference. External records without payer reconciliation can
 // generate only prospective questions for known chronic diagnoses.
+// Keep imported tables aligned with the viewer without manufacturing values or
+// eligibility. If any source field contains a reserved separator, keep the row
+// as a single, searchable text line so the original content is preserved.
+function resultTable(doc: Source, columns: string[], rows: string[][]) {
+  const section = doc.sections[0]
+  if (!section || rows.length !== section.lines.length || rows.some((r) => r.some((v) => v.includes(' | '))))
+    return
+  section.columns = columns
+  section.lines.forEach((line, i) => {
+    line.text = rows[i].map((x) => x.trim() || '—').join(' | ')
+  })
+}
+
 function external(
   input: Pick<
     Chart,
@@ -259,6 +272,23 @@ export function fromMock(value: unknown) {
         ],
       ],
     ])
+    const vitals = input.vitals.find((v) => v.date === e.date)
+    d.encounter = {
+      specialty: e.type,
+      location: 'Mock EMR',
+      service: e.type,
+      time: e.signatureTime,
+      ...(vitals
+        ? {
+            vitals: [
+              vitals.systolic + '/' + vitals.diastolic,
+              String(vitals.heartRate),
+              vitals.oxygenSaturation + '%',
+              vitals.bmi.toFixed(1),
+            ] as [string, string, string, string],
+          }
+        : {}),
+    }
     const ap = d.sections.find((s) => s.title === 'Assessment & plan')
     e.assessmentPlan.forEach((p, i) => {
       if (p.code && !input.problems.some((x) => x.code === p.code && x.status === 'Resolved'))
@@ -275,14 +305,24 @@ export function fromMock(value: unknown) {
   input.problems.forEach((p, i) => {
     if (p.status !== 'Resolved') candidate(p.code, p.dateAdded, problems.sections[0].lines[i].id)
   })
-  doc('Medications', lastVisit, 'Medication list', 'Mock EMR', [
+  const medications = doc('Medications', lastVisit, 'Medication list', 'Mock EMR', [
     [
       'Current medications',
       input.medications.map((m) => [m.name, m.dose, m.route, m.frequency, m.prescriber].join(' · ')),
     ],
   ])
-  for (const l of input.labs)
-    doc('Labs', l.date, l.name, 'Mock EMR', [
+  resultTable(
+    medications,
+    ['Medication', 'Dose', 'Directions', 'Prescriber'],
+    input.medications.map((m) => [
+      m.name,
+      m.dose,
+      [m.route, m.frequency].filter(Boolean).join(' · '),
+      m.prescriber,
+    ]),
+  )
+  for (const l of [...input.labs].sort((a, b) => b.date.localeCompare(a.date))) {
+    const study = doc('Labs', l.date, l.name, 'Mock EMR', [
       [
         'Results',
         l.results.map((r) =>
@@ -290,13 +330,31 @@ export function fromMock(value: unknown) {
         ),
       ],
     ])
+    resultTable(
+      study,
+      ['Test', 'Result', 'Units', 'Reference'],
+      l.results.map((r) => [
+        r.component,
+        r.value +
+          (/^(?:high|h)$/i.test(r.flag)
+            ? ' H'
+            : /^(?:low|l)$/i.test(r.flag)
+              ? ' L'
+              : r.flag && r.flag.toLowerCase() !== 'normal'
+                ? ' · ' + r.flag
+                : ''),
+        r.unit,
+        r.referenceRange,
+      ]),
+    )
+  }
   for (const r of input.imaging)
     doc('Imaging', r.date, r.type, 'Mock EMR', [
       ['Indication', [r.indication]],
       ['Findings', [r.findings]],
       ['Impression', r.impression],
     ])
-  doc('Vitals', lastVisit, 'Office measurements', 'Mock EMR', [
+  const readings = doc('Vitals', lastVisit, 'Office measurements', 'Mock EMR', [
     [
       'Vital signs',
       input.vitals.map((v) =>
@@ -310,6 +368,19 @@ export function fromMock(value: unknown) {
       ),
     ],
   ])
+  if (input.vitals.some((v) => v.date > snapshotDay))
+    throw Error('The imported vitals cannot be dated after receipt.')
+  resultTable(
+    readings,
+    ['Date', 'BP', 'Pulse', 'BMI', 'SpO₂'],
+    input.vitals.map((v) => [
+      v.date,
+      v.systolic + '/' + v.diastolic,
+      String(v.heartRate),
+      v.bmi.toFixed(1),
+      v.oxygenSaturation + '%',
+    ]),
+  )
   return finish()
 }
 
@@ -394,8 +465,8 @@ export function fromFhir(value: unknown) {
     }
     if (r.resourceType === 'Observation' && ['final', 'amended', 'corrected'].includes(r.status)) {
       const v = r.valueQuantity
-      if (v || r.valueString)
-        doc('Labs', r.effectiveDateTime.slice(0, 10), 'Observation', 'FHIR R4', [
+      if (v || r.valueString) {
+        const observation = doc('Labs', r.effectiveDateTime.slice(0, 10), 'Observation', 'FHIR R4', [
           [
             'Results',
             [
@@ -405,6 +476,19 @@ export function fromFhir(value: unknown) {
             ],
           ],
         ])
+        resultTable(
+          observation,
+          ['Test', 'Result', 'Units', 'Status'],
+          [
+            [
+              r.code.text || r.code.coding?.[0]?.display || 'Observation',
+              v ? String(v.value) : r.valueString || '',
+              v?.unit || '',
+              r.status,
+            ],
+          ],
+        )
+      }
     }
   }
   return finish()

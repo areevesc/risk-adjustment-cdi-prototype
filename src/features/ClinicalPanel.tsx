@@ -8,9 +8,12 @@ import {
   Flag,
   Search,
   ShieldAlert,
-  StickyNote,
+  Maximize2,
+  Minimize2,
   X,
 } from 'lucide-react'
+import { EncounterRail } from './EncounterRail'
+import { ClinicalSection } from './ClinicalContent'
 import type { Chart, Finding, Source, Kind } from '../domain/types'
 import { dateText } from '../domain/types'
 import { issueLabels } from '../domain/review'
@@ -26,19 +29,9 @@ type Props = {
   onFlag: () => void
   onNote: (line?: string) => void
   showRecord: () => void
-  onCondition: (f: Finding) => void
-}
-function highlighted(text: string, term: string) {
-  const index = text.toLowerCase().indexOf(term.toLowerCase())
-  return index < 0 || !term ? (
-    text
-  ) : (
-    <>
-      {text.slice(0, index)}
-      <mark className="match">{text.slice(index, index + term.length)}</mark>
-      {text.slice(index + term.length)}
-    </>
-  )
+  onCondition: (f: Finding, line: string) => void
+  expanded: boolean
+  expand: (value: boolean) => void
 }
 const docName = (d: Source) =>
   d.kind === 'Notes' ? (d.title.endsWith('follow-up') ? 'Progress note' : d.title) : d.title
@@ -53,6 +46,8 @@ export function ClinicalPanel({
   onNote,
   onCondition,
   showRecord,
+  expanded,
+  expand,
 }: Props) {
   const body = useRef<HTMLDivElement>(null),
     input = useRef<HTMLDivElement>(null)
@@ -62,7 +57,12 @@ export function ClinicalPanel({
     [source, showSource] = useState(false)
 
   const [more, showMore] = useState(false)
-  const tabs: Kind[] = ['Notes', 'Labs', 'Claims']
+  const tabs: Kind[] = ['Notes', 'Labs', 'Medications', 'Vitals', 'Claims']
+  const clinical = doc.kind === 'Notes' || doc.kind === 'HIE'
+  const encounter = doc.encounter
+  const withVitals = encounter?.vitals
+  const relatedVitals = c.documents.find((d) => d.kind === 'Vitals' && d.date === doc.date)
+  const same = c.documents.filter((d) => d.kind === doc.kind)
   const types = [...new Set(c.documents.map((d) => d.kind))]
   const extra = types.filter((t) => !tabs.includes(t))
   const issues = issueLabels(doc)
@@ -111,8 +111,9 @@ export function ClinicalPanel({
     reveal()
     const observer = new ResizeObserver(reveal)
     observer.observe(el)
+    observer.observe(el.querySelector('article')!)
     return () => observer.disconnect()
-  }, [doc.id, focus, search, source])
+  }, [doc.id, focus, search, source, expanded])
   useEffect(() => {
     showSource(false)
     showMore(false)
@@ -133,6 +134,15 @@ export function ClinicalPanel({
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
+  useEffect(() => {
+    if (!expanded) return
+    function close(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !search && !source && !more && !document.querySelector('dialog[open]'))
+        expand(false)
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [expanded, search, source, more, expand])
   function closeSearch() {
     showSearch(false)
     setTerm('')
@@ -164,6 +174,13 @@ export function ClinicalPanel({
               Flag note
             </Button>
           )}
+          <Button
+            className="sm record-size"
+            icon={expanded ? Minimize2 : Maximize2}
+            title={expanded ? 'Restore split view' : 'Expand patient chart'}
+            aria-label={expanded ? 'Restore split view' : 'Expand patient chart'}
+            onClick={() => expand(!expanded)}
+          />
         </div>
       </div>
       {search && (
@@ -215,7 +232,7 @@ export function ClinicalPanel({
                 className={doc.kind === t ? 'active' : ''}
                 onClick={() => pickDoc(c.documents.find((d) => d.kind === t)!)}
               >
-                {t}
+                {t === 'Medications' ? 'Meds' : t}
               </button>
             ))}
           {!!extra.length && (
@@ -239,7 +256,7 @@ export function ClinicalPanel({
             <div className="menu doc-menu">
               {extra.map((t) => (
                 <button key={t} onClick={() => pickDoc(c.documents.find((d) => d.kind === t)!)}>
-                  {t}
+                  {t === 'Medications' ? 'Meds' : t}
                   <small>{c.documents.filter((d) => d.kind === t).length}</small>
                 </button>
               ))}
@@ -247,154 +264,161 @@ export function ClinicalPanel({
           </>
         )}
       </div>
-      <Select
-        className="document-select"
-        icon={FileText}
-        aria-label="Chart document"
-        value={doc.id}
-        onChange={(e) => pickDoc(c.documents.find((d) => d.id === e.target.value)!)}
-      >
-        {types.map((t) => (
-          <optgroup key={t} label={t}>
-            {c.documents
-              .filter((d) => d.kind === t)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {docName(d)} · {dateText(d.date)}
-                </option>
-              ))}
-          </optgroup>
-        ))}
-      </Select>
-      <div className="note-context">
-        <div className="note-heading">
-          <h2>{doc.title}</h2>
-          {doc.sections.length > 1 && (
+      <div className={'record-workspace ' + (clinical ? 'with-rail' : '')}>
+        {clinical && <EncounterRail chart={c} doc={doc} pick={pickDoc} />}
+        <div className="document-view">
+          {(clinical || same.length > 1) && (
             <Select
-              className="jump-section"
-              aria-label="Jump to document section"
-              value=""
-              onChange={(e) => {
-                const section = body.current?.querySelectorAll('article > section')[Number(e.target.value)]
-                if (section && body.current) {
-                  if (window.innerWidth <= 900) section.scrollIntoView({ block: 'start' })
-                  else
-                    body.current.scrollTop +=
-                      section.getBoundingClientRect().top - body.current.getBoundingClientRect().top - 8
-                  section.querySelector('h3')?.focus({ preventScroll: true })
-                }
-              }}
+              className={'document-select ' + (clinical ? 'encounter-picker' : '')}
+              icon={FileText}
+              aria-label="Chart document"
+              value={doc.id}
+              onChange={(e) => pickDoc(c.documents.find((d) => d.id === e.target.value)!)}
             >
-              <option value="" disabled>
-                Sections
-              </option>
-              {doc.sections.map((s, i) => (
-                <option value={i} key={i}>
-                  {s.title}
-                </option>
-              ))}
+              {c.documents
+                .filter((d) => (clinical ? d.kind === 'Notes' || d.kind === 'HIE' : d.kind === doc.kind))
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {dateText(d.date)} · {d.encounter?.specialty || docName(d)} · {d.author}
+                  </option>
+                ))}
             </Select>
           )}
-        </div>
-        <div className="doc-byline">
-          <span>{doc.author}</span>
-          <span aria-hidden>·</span>
-          <button
-            className={doc.eligibility ? (issues.length ? 'problem' : 'signed') : ''}
-            onClick={() => showSource(!source)}
-            aria-expanded={source}
-          >
-            {doc.eligibility && (issues.length ? <ShieldAlert size={16} /> : <BadgeCheck size={16} />)}
-            {doc.eligibility?.signed && !issues.length ? 'Signed' : issues[0]}
-            <ChevronDown size={14} />
-          </button>
-        </div>
-      </div>
-      <div className="scroll-pane note-body" ref={body} tabIndex={0}>
-        <article>
-          {source && (
-            <div className="eligibility">
-              {doc.eligibility ? (
-                <>
-                  <strong>Encounter eligibility</strong>
-                  <ul>
-                    {[
-                      ['CPT ' + doc.eligibility.cpt, doc.eligibility.eligibleCpt],
-                      ['Eligible provider type', doc.eligibility.eligibleProvider],
-                      ['Valid signature', doc.eligibility.signed],
-                      ['Face-to-face service', doc.eligibility.faceToFace],
-                    ].map(([label, valid]) => (
-                      <li key={String(label)}>
-                        {label}
-                        <b className={valid ? 'signed' : 'problem'}>{valid ? 'Yes' : 'No'}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <>This source provides context. It cannot independently establish a diagnosis for a claim.</>
+          <div className="note-context">
+            <div className="note-heading">
+              <div>
+                <div className="source-title">
+                  <h2>
+                    {encounter?.service || doc.title} <span>•</span> {dateText(doc.date)}
+                  </h2>
+                  {doc.eligibility && (
+                    <button
+                      className={issues.length ? 'problem' : 'signed'}
+                      onClick={() => showSource(!source)}
+                      aria-expanded={source}
+                    >
+                      {issues.length ? <ShieldAlert size={16} /> : <BadgeCheck size={16} />}
+                      {issues[0] || 'Signed'}
+                      <ChevronDown size={14} />
+                    </button>
+                  )}
+                </div>
+                <div className="doc-byline">
+                  {encounter && <span>{encounter.location}</span>}
+                  <span>{doc.author}</span>
+                  {!doc.eligibility && (
+                    <button onClick={() => showSource(!source)} aria-expanded={source}>
+                      Context only
+                      <ChevronDown size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {doc.sections.length > 1 && (
+                <Select
+                  className="jump-section"
+                  aria-label="Jump to document section"
+                  value=""
+                  onChange={(e) => {
+                    const section = body.current?.querySelectorAll('article > section')[Number(e.target.value)]
+                    if (section && body.current) {
+                      if (window.innerWidth <= 900) section.scrollIntoView({ block: 'start' })
+                      else
+                        body.current.scrollTop +=
+                          section.getBoundingClientRect().top - body.current.getBoundingClientRect().top - 8
+                      section.querySelector('h3')?.focus({ preventScroll: true })
+                    }
+                  }}
+                >
+                  <option value="" disabled>
+                    Sections
+                  </option>
+                  {doc.sections.map((s, i) => (
+                    <option value={i} key={i}>
+                      {s.title}
+                    </option>
+                  ))}
+                </Select>
               )}
             </div>
-          )}
-          {doc.eligibility && !!issues.length && (
-            <Notice tone="warning">This note cannot support a claim action. {issues.join(' · ')}</Notice>
-          )}
-          {doc.sections.map((s, i) => (
-            <section key={i}>
-              <h3 tabIndex={-1}>{s.title}</h3>
-              {s.lines.map((l, j) => {
-                const related = c.findings.filter((f) => f.evidence.includes(l.id))
-                const f = related.find((x) => x.id === selected?.id) || related[0]
-                const hit = l.id === focus.line
-                const ap = s.title === 'Assessment & plan'
-                const split = ap ? l.text.indexOf(' — ') : -1
-                const quote =
-                  split > 0 ? (
+          </div>
+          <div className="scroll-pane note-body" ref={body} tabIndex={0}>
+            <article>
+              {source && (
+                <div className="eligibility">
+                  {doc.eligibility ? (
                     <>
-                      <b>
-                        {j + 1}. {highlighted(l.text.slice(0, split), term.trim())}
-                      </b>{' '}
-                      — {highlighted(l.text.slice(split + 3), term.trim())}
+                      <strong>Encounter eligibility</strong>
+                      <p>
+                        {doc.title} · {doc.author} · {dateText(doc.date)} {encounter?.time}
+                      </p>
+                      <ul>
+                        {[
+                          ['CPT ' + doc.eligibility.cpt, doc.eligibility.eligibleCpt],
+                          ['Eligible provider type', doc.eligibility.eligibleProvider],
+                          ['Valid signature', doc.eligibility.signed],
+                          ['Face-to-face service', doc.eligibility.faceToFace],
+                        ].map(([label, valid]) => (
+                          <li key={String(label)}>
+                            {label}
+                            <b className={valid ? 'signed' : 'problem'}>{valid ? 'Yes' : 'No'}</b>
+                          </li>
+                        ))}
+                      </ul>
                     </>
                   ) : (
-                    highlighted(l.text, term.trim())
-                  )
-                return (
-                  <div
-                    key={l.id}
-                    className={'note-line ' + (f?.bucket || '') + (hit ? ' located' : '') + (ap ? ' ap' : '')}
-                    data-line={l.id}
-                  >
-                    {f ? (
-                      <button
-                        className="linked-text"
-                        title={'View ' + f.code + ' in condition review'}
-                        onClick={() => onCondition(f)}
-                      >
-                        <span>{quote}</span>
-                      </button>
-                    ) : (
-                      <p>{quote}</p>
-                    )}
-                    {canEdit && (
-                      <button
-                        className="line-note"
-                        title="Attach a review note"
-                        aria-label={'Annotate ' + s.title + ' line ' + (j + 1)}
-                        onClick={() => onNote(l.id)}
-                      >
-                        <StickyNote size={15} />
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
-            </section>
-          ))}
-          <small className="record-end">
-            Synthetic record · {c.memberId} · {dateText(doc.date)}
-          </small>
-        </article>
+                    <>
+                      This source provides context. It cannot independently establish a diagnosis for a claim.
+                    </>
+                  )}
+                </div>
+              )}
+              {doc.eligibility && !!issues.length && (
+                <Notice tone="warning">This note cannot support a claim action. {issues.join(' · ')}</Notice>
+              )}
+              {withVitals && (
+                <button
+                  className="reading-ribbon"
+                  type="button"
+                  disabled={!relatedVitals}
+                  title={relatedVitals ? 'View vital sign history' : undefined}
+                  onClick={() => relatedVitals && pickDoc(relatedVitals)}
+                >
+                  <strong>Vitals</strong>
+                  <span>
+                    BP <b>{withVitals[0]}</b> <small>mmHg</small>
+                  </span>
+                  <span>
+                    Pulse <b>{withVitals[1]}</b> <small>bpm</small>
+                  </span>
+                  <span>
+                    SpO₂ <b>{withVitals[2]}</b>
+                  </span>
+                  <span>
+                    BMI <b>{withVitals[3]}</b> <small>kg/m²</small>
+                  </span>
+                </button>
+              )}
+              {doc.sections.map((s, i) => (
+                <ClinicalSection
+                  key={doc.id + '-' + i}
+                  chart={c}
+                  section={s}
+                  focus={focus.line}
+                  term={term.trim()}
+                  selected={selected}
+                  canEdit={canEdit}
+                  onNote={onNote}
+                  onCondition={onCondition}
+                />
+              ))}
+              <small className="record-end">
+                Synthetic record · {c.memberId} · {dateText(doc.date)}
+              </small>
+            </article>
+          </div>
+        </div>
       </div>
     </section>
   )

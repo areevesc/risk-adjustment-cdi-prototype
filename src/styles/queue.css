@@ -896,3 +896,13 @@ button.metric[aria-pressed='true'] {
     justify-self: start;
   }
 }
+
+/* The personal dashboard is also in the main navigation. On narrow screens
+   keep the four queue filters visible without horizontal scrolling. */
+@media (max-width: 760px),
+  (min-width: 901px) and (max-width: 1030px),
+  (min-width: 1161px) and (max-width: 1240px) {
+  .q-toolbar .tabs > button:last-child {
+    display: none;
+  }
+}

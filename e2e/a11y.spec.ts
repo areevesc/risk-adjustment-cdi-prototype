@@ -47,3 +47,46 @@ test('Critical workspace views meet the automated WCAG A/AA checks', async ({ pa
       .toEqual([])
   }
 })
+
+test('Clinical documents and the new review controls meet automated A and AA checks', async ({ page }) => {
+  test.setTimeout(180000)
+  const report: Record<string, unknown> = {}
+  async function audit(name: string) {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    report[name] = violations.map((v) => ({
+      id: v.id,
+      nodes: v.nodes.map((n) => [n.target, n.failureSummary]),
+    }))
+    if (process.env.ASTER_SHOTS)
+      writeFileSync(process.env.ASTER_SHOTS + '/clinical-accessibility.json', JSON.stringify(report, null, 2))
+    expect
+      .soft(
+        violations.map((v) => v.id + ' (' + v.nodes.length + ')'),
+        name,
+      )
+      .toEqual([])
+  }
+  await loadQueue(page)
+  await button(page, 'Margaret Wilson').click()
+  await button(page, 'Supporting evidence').click()
+  await audit('Source trail')
+  await button(page, 'Supporting evidence').click()
+  for (const tab of ['Labs', 'Meds', 'Vitals', 'Claims']) {
+    await button(page, tab).click()
+    await audit(tab)
+  }
+  await button(page, 'Review options').click()
+  await button(page, 'Pre-visit brief').click()
+  await audit('Visit preparation')
+  await button(page, 'Done').click()
+  await button(page, 'Complete review').click()
+  await audit('Final decision list')
+  await button(page, 'Cancel').click()
+  await button(page, 'Work queue').click()
+  await asUser(page, 'Daniel Kim')
+  await button(page, 'Team insights').click()
+  await button(page, 'Review exceptions').click()
+  await audit('Manager exceptions')
+})

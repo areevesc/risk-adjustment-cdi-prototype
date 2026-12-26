@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './schema'
 import {
   buckets,
   categories,
@@ -23,6 +23,15 @@ const source = z.object({
   date,
   title: label,
   author: label,
+  encounter: z
+    .object({
+      specialty: label,
+      location: label,
+      service: label,
+      time: label,
+      vitals: z.tuple([label, label, label, label]).optional(),
+    })
+    .optional(),
   eligibility: z
     .object({
       cpt: label,
@@ -36,8 +45,24 @@ const source = z.object({
     .array(
       z.object({
         title: label,
+        columns: z.array(label).min(2).max(6).optional(),
         lines: z
-          .array(z.object({ id, text: body }))
+          .array(
+            z
+              .object({
+                id,
+                text: body,
+                excerpt: body.optional(),
+                mentions: z
+                  .array(z.object({ code: label, phrase: label }))
+                  .max(10)
+                  .optional(),
+              })
+              .refine(
+                (l) => !l.excerpt || l.text.includes(l.excerpt),
+                'The excerpt must be part of the original text.',
+              ),
+          )
           .min(1)
           .max(120),
       }),
@@ -55,7 +80,11 @@ const finding = z.object({
   subtype: z.enum(['Recapture', 'Suspect']).optional(),
   acute: z.boolean().optional(),
   claim: z.object({ id, date, eligible: z.boolean() }).optional(),
-  evidence: z.array(id).min(1).max(50),
+  evidence: z
+    .array(id)
+    .min(1)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, 'Duplicate evidence reference.'),
   supported: z.boolean(),
   suggestion: z.enum(opinions),
   rationale: body,
@@ -87,6 +116,22 @@ const chart = z
       fail('Check visit, review year and receipt dates.')
     if (c.nextVisit && (c.nextVisit <= snapshotDay || c.nextVisit > '2027-12-31'))
       fail('The next appointment must follow the demo census date.')
+    for (const document of c.documents)
+      for (const section of document.sections) {
+        if (
+          section.columns &&
+          section.lines.some((l) => l.text.split(' | ').length !== section.columns!.length)
+        )
+          fail('A structured result row must match the section headings.')
+        for (const line of section.lines)
+          for (const m of line.mentions || []) {
+            if (
+              !line.text.includes(m.phrase) ||
+              !c.findings.some((f) => f.code === m.code && f.evidence.includes(line.id))
+            )
+              fail('Highlighted terms must match the source and linked finding.')
+          }
+      }
     const lines = c.documents.flatMap((d) => d.sections.flatMap((s) => s.lines.map((l) => l.id)))
     for (const keys of [lines, c.documents.map((d) => d.id), c.findings.map((f) => f.id)])
       if (new Set(keys).size !== keys.length) fail('Duplicate document, evidence or finding ID.')

@@ -11,7 +11,7 @@ import {
   timeText,
   type Audit,
 } from '../domain/types'
-import { lookup } from '../domain/review'
+import { lookup, independent } from '../domain/review'
 import { downloadCSV } from '../domain/downloads'
 import {
   Button,
@@ -45,7 +45,7 @@ function Sampling({ close }: Close) {
   )
   const eligible = completed.filter(
     (c) =>
-      state.reviews[c.id].completedBy !== auditor &&
+      independent(state.reviews[c.id], auditor) &&
       (!bucket || c.findings.some((f) => f.bucket === bucket)) &&
       (!payer || c.payer === payer) &&
       (!reviewer || state.reviews[c.id].completedBy === reviewer),
@@ -220,7 +220,13 @@ function Detail({ a, close }: Close & { a: Audit }) {
                       </small>
                     )}
                   </span>
-                  <strong>{a.findings?.includes(f.id) ? 'Reopened' : d?.action || 'No decision'}</strong>
+                  <strong>
+                    {a.findings?.includes(f.id)
+                      ? 'Reopened'
+                      : a.retained?.includes(f.id)
+                        ? 'Kept unchanged'
+                        : d?.action || 'No decision'}
+                  </strong>
                   <ArrowUpRight size={16} />
                 </button>
               )

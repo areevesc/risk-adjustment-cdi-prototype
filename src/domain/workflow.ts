@@ -25,6 +25,8 @@ import {
   destination,
   draftQuery,
   canCommit,
+  mayRetain,
+  independent,
   exportable,
 } from './review'
 import { hccs, isHigher } from './risk'
@@ -98,6 +100,7 @@ export function apply(previous: State, input: Command, context: Context): State 
     source: Audit['source'],
     reason: string,
     assigned = findOwner('Auditor'),
+    focus?: Pick<Audit, 'doc' | 'finding'>,
   ) {
     check(!s.audits.some((x) => x.chart === c.id && !x.result), 'An audit is already open.')
     check(
@@ -115,6 +118,8 @@ export function apply(previous: State, input: Command, context: Context): State 
       opened: at,
       createdBy: by,
       prior: structuredClone(r.decisions),
+      ...(r.retained?.length ? { retained: [...r.retained] } : {}),
+      ...focus,
     })
     log('Sent to audit', source + ' · ' + reason, c.id)
   }
@@ -137,6 +142,8 @@ export function apply(previous: State, input: Command, context: Context): State 
     const own = locked?.token === token && locked.by === by
     const record = (title: string, detail?: string) => log(title, detail, c.id)
     const ensure = () => check(own, 'Reopen this chart to obtain an active review lock.')
+    const requireAvailable = () =>
+      check(!locked || own, 'A reviewer has this chart open. Wait until it is released.')
     const decisions = () => derived(c, r, s.settings.threshold)
     switch (a.type) {
       case 'bookmark': {
@@ -205,7 +212,7 @@ export function apply(previous: State, input: Command, context: Context): State 
             r.completed && canCommit(c, r, s.settings.threshold),
             'Only completed reviews can pass an audit. Return the chart to the coder.',
           )
-          check(r.completedBy !== by, 'An independent reviewer must audit this chart.')
+          check(independent(r, by), 'An independent reviewer must audit this chart.')
         }
         if (a.result === 'Resolved') check(!r.completed, 'Pass or return a completed review.')
         closeLock(r)
@@ -215,6 +222,8 @@ export function apply(previous: State, input: Command, context: Context): State 
           r.note = a.feedback
           delete r.completed
           delete r.completedBy
+          delete r.retained
+          if (a.result === 'Returned') r.reopened = [...new Set([...(r.reopened || []), ...a.findings])]
           for (const id of a.findings) delete r.decisions[id]
           for (const t of s.tasks.filter((t) => t.chart === c.id && ongoing(t))) {
             if (t.finding && ['Provider query', 'Prospective review'].includes(t.type)) {
@@ -232,7 +241,8 @@ export function apply(previous: State, input: Command, context: Context): State 
         return
       }
       case 'outreach': {
-        check(coder && c.year === defaultYear, forbidden)
+        check(coder && c.year === defaultYear && r.status !== 'In audit', forbidden)
+        requireAvailable()
         check(!visit(c, r), 'An appointment is already scheduled.')
         check(
           !s.tasks.some((t) => t.chart === c.id && t.type === 'Scheduling outreach' && ongoing(t)),
@@ -242,6 +252,7 @@ export function apply(previous: State, input: Command, context: Context): State 
         return
       }
       case 'followup': {
+        requireAvailable()
         const t = s.tasks.find((x) => x.id === a.task && x.chart === c.id)
         requireValue(t, 'Follow-up item not found.')
         check(
@@ -303,7 +314,7 @@ export function apply(previous: State, input: Command, context: Context): State 
         owner: owner || by,
         doc: doc.id,
       })
-      startAudit(c, r, 'Documentation', reason, owner)
+      startAudit(c, r, 'Documentation', reason, owner, { doc: doc.id })
       return
     }
     if (a.type === 'escalate') {
@@ -373,7 +384,7 @@ export function apply(previous: State, input: Command, context: Context): State 
       record('Decision saved', [f.code, a.action, a.reason, a.code, a.comment].filter(Boolean).join(' · '))
       if (['Pended', 'Returned'].includes(r.status)) r.status = 'In progress'
       if (a.action === 'Disagree' && a.reason === 'Other')
-        startAudit(c, r, 'Disagreement', f.code + ' — ' + a.comment)
+        startAudit(c, r, 'Disagreement', f.code + ' — ' + a.comment, undefined, { finding: f.id })
       return
     }
     if (a.type === 'complete') {
@@ -399,8 +410,14 @@ export function apply(previous: State, input: Command, context: Context): State 
         )
         return
       }
+      r.retained = []
       for (const f of c.findings) {
         const d = outcomes[f.id]
+        if (!d && mayRetain(c, r, f)) {
+          r.retained.push(f.id)
+          record('Claim retained', f.code + ' · Documented claim unchanged, no manual validation.')
+          continue
+        }
         if (d.automatic) {
           record('Rule applied', f.code + ' · ' + d.automatic)
           continue
@@ -451,7 +468,7 @@ export function apply(previous: State, input: Command, context: Context): State 
       const r = review(id)
       return (
         r.status === 'Completed' &&
-        r.completedBy !== a.auditor &&
+        independent(r, a.auditor) &&
         !s.batches.some((b) => b.keys.some((k) => k.startsWith(id + '/')))
       )
     })

@@ -18,7 +18,7 @@ import {
   type Source,
 } from '../domain/types'
 import { ageAt, hccText, modelDescription, normalize, raf, scoreReview } from '../domain/risk'
-import { destination } from '../domain/review'
+import { destination, mayRetain, independent as isIndependent, issueLabels } from '../domain/review'
 import { useWorkspace } from '../session'
 
 type Close = { close: () => void }
@@ -213,6 +213,25 @@ export function DecisionDialog({
             <Notice tone="warning">
               The claim will be staged for a deletion export at completion. No data is submitted to a payer.
             </Notice>
+            <details className="source-history">
+              <summary>
+                Review {c.year} encounters (
+                {c.documents.filter((d) => d.kind === 'Notes' && d.date.startsWith(String(c.year))).length})
+              </summary>
+              {c.documents
+                .filter((d) => d.kind === 'Notes' && d.date.startsWith(String(c.year)))
+                .map((d) => (
+                  <div key={d.id} className="past-record">
+                    <b>
+                      {dateText(d.date, false)} · {d.title}
+                    </b>
+                    <small>
+                      {d.author} · {issueLabels(d).join(' · ') || 'Eligible source'}
+                    </small>
+                  </div>
+                ))}
+              <small>Check every note before confirming. These indicators describe the source only.</small>
+            </details>
             <label>
               <input type="checkbox" checked={confirmed} onChange={(e) => set(e.target.checked)} />I checked the{' '}
               {c.year} record and found no qualifying support for this condition.
@@ -343,7 +362,8 @@ export function FinalizeDialog({
 }) {
   const { state, next } = useWorkspace()
   const r = state.reviews[c.id]
-  const remaining = c.findings.filter((f) => !outcomes[f.id])
+  const unchanged = c.findings.filter((f) => !outcomes[f.id] && mayRetain(c, r, f))
+  const remaining = c.findings.filter((f) => !outcomes[f.id] && !unchanged.includes(f))
   const ready = !remaining.length
   return (
     <Modal
@@ -380,6 +400,12 @@ export function FinalizeDialog({
               : remaining.length + ' of ' + c.findings.length + ' findings still need a decision.'}
           </p>
         </div>
+        {!!unchanged.length && (
+          <Notice>
+            {unchanged.length} supported {unchanged.length === 1 ? 'claim stays' : 'claims stay'} unchanged.
+            These entries are recorded separately from manual validation and AI agreement.
+          </Notice>
+        )}
         <div className="decision-list">
           {c.findings.map((f) => {
             const d = outcomes[f.id]
@@ -389,10 +415,20 @@ export function FinalizeDialog({
                 <span>
                   <b>{f.code}</b> {f.label}
                   {d && (
-                    <small>{d.automatic || destination(c, r, d) + (d.comment ? ' · ' + d.comment : '')}</small>
+                    <small>
+                      {d.automatic || destination(c, r, d, f) + (d.comment ? ' · ' + d.comment : '')}
+                    </small>
                   )}
                 </span>
-                <strong>{d ? (d.automatic ? 'Rule applied' : d.action) : 'Open'}</strong>
+                <strong>
+                  {d
+                    ? d.automatic
+                      ? 'Rule applied'
+                      : d.action
+                    : unchanged.includes(f)
+                      ? 'Keep claim'
+                      : 'Open'}
+                </strong>
                 <ChevronRight size={16} />
               </button>
             )
@@ -414,7 +450,7 @@ export function AuditDialog({ c, audit, close, done }: Input & { audit: Audit; d
   const [result, choose] = useState<Audit['result']>(r.completed ? 'Passed' : 'Resolved')
   const [text, write] = useState(''),
     [selected, mark] = useState<string[]>([])
-  const independent = r.completedBy !== actor.id
+  const independent = isIndependent(r, actor.id)
   return (
     <Modal
       title="Audit disposition"
@@ -460,13 +496,13 @@ export function AuditDialog({ c, audit, close, done }: Input & { audit: Audit; d
           </Select>
         </Field>
         {!independent && result === 'Passed' && (
-          <Notice tone="warning">A different person must sign off on this review.</Notice>
+          <Notice tone="warning">A reviewer who did not contribute to this chart must sign off.</Notice>
         )}
         {result === 'Returned' && (
           <fieldset className="choices">
             <legend>Reopen decisions for correction</legend>
             {c.findings
-              .filter((f) => r.decisions[f.id])
+              .filter((f) => r.decisions[f.id] || r.retained?.includes(f.id))
               .map((f) => (
                 <label key={f.id}>
                   <input
@@ -523,6 +559,75 @@ export function HistoryDialog({ c, close, jump }: Input & { jump: (line: string)
             ))}
           </>
         )}
+        {state.audits.some((a) => a.chart === c.id) && <h3>Audit trail</h3>}
+        {state.audits
+          .filter((a) => a.chart === c.id)
+          .map((a) => (
+            <details className="source-history" key={a.id}>
+              <summary>
+                {a.source} · {a.result || 'In review'} · {dateText(a.opened)}
+              </summary>
+              <p>{a.reason}</p>
+              <small>
+                Opened by {fullName(state, a.createdBy)} · {timeText(a.opened)}
+              </small>
+              {a.feedback && (
+                <div className="past-record">
+                  <b>{a.feedback}</b>
+                  <small>
+                    {fullName(state, a.by)} · {a.closed && timeText(a.closed)}
+                  </small>
+                </div>
+              )}
+              {a.doc &&
+                c.documents
+                  .filter((d) => d.id === a.doc)
+                  .map((d) => (
+                    <Button key={d.id} variant="link" onClick={() => jump(d.sections[0].lines[0].id)}>
+                      Open flagged document
+                    </Button>
+                  ))}
+              {c.findings.map((f) => {
+                const prev = a.prior?.[f.id],
+                  current = r.decisions[f.id],
+                  kept = a.retained?.includes(f.id)
+                if (!prev && !kept) return null
+                return (
+                  <div className="past-record" key={f.id}>
+                    <button className="text-link" onClick={() => jump(f.evidence[0])}>
+                      {f.code} · {f.label}
+                    </button>
+                    {prev ? (
+                      <>
+                        <span>
+                          At audit ·{' '}
+                          {[prev.action, prev.code, prev.reason, prev.comment].filter(Boolean).join(' · ')}
+                        </span>
+                        <small>
+                          {fullName(state, prev.by)} · {timeText(prev.at)}
+                        </small>
+                      </>
+                    ) : (
+                      <span>At audit · Kept without change</span>
+                    )}
+                    {a.findings?.includes(f.id) && <strong>Returned for correction</strong>}
+                    {a.result === 'Returned' && (prev?.at !== current?.at || a.findings?.includes(f.id)) && (
+                      <span>
+                        Current ·{' '}
+                        {current
+                          ? [current.action, current.code, current.reason, current.comment]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : r.retained?.includes(f.id)
+                            ? 'Kept without change'
+                            : 'Awaiting review'}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </details>
+          ))}
         <h3>Activity</h3>
         <div className="activity">
           {state.events

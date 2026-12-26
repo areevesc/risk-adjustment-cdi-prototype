@@ -55,6 +55,16 @@ test('Direct management links never grant the default profile additional permiss
 })
 test('Data intake and clinical interactions are entirely same-origin', async ({ page, baseURL }) => {
   const outside: string[] = []
+  const blocked: string[] = []
+  await page.exposeFunction('recordPolicyViolation', (directive: string) => {
+    blocked.push(directive)
+  })
+  await page.addInitScript(() => {
+    window.addEventListener('securitypolicyviolation', (event) => {
+      const record = (window as Window & { recordPolicyViolation?: (s: string) => void }).recordPolicyViolation
+      record?.(event.effectiveDirective + ' • ' + event.blockedURI)
+    })
+  })
   const origin = new URL(baseURL!).origin
   page.on('request', (r) => {
     if (!r.url().startsWith('blob:') && new URL(r.url()).origin !== origin) outside.push(r.url())
@@ -69,4 +79,5 @@ test('Data intake and clinical interactions are entirely same-origin', async ({ 
   await button(page, 'Try sample').click()
   await expect(page.getByRole('dialog')).toContainText('Sylvia Chen')
   expect(outside).toEqual([])
+  expect(blocked).toEqual([])
 })

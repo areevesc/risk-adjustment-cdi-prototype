@@ -37,6 +37,7 @@ import {
 } from '../ui/primitives'
 import { Sheet, Member, distinct } from '../ui/Sheet'
 import { StatsCards, Activity, Donut, type Drill } from './Charts'
+import { Exceptions } from './Exceptions'
 import { RiskDetail } from './ReviewDialogs'
 
 const defaults = { payer: '', provider: '', reviewer: '', clinic: '' }
@@ -501,7 +502,7 @@ export function Insights({ team = false }: { team?: boolean }) {
   const { actor, state, year, charts, go } = useWorkspace()
   const auditing = !team && actor.role === 'Auditor'
   const tabs = team
-    ? ['Team performance', 'RAF summary', 'Provider trends', 'Payers', 'AI agreement']
+    ? ['Team performance', 'RAF summary', 'Provider trends', 'Payers', 'AI agreement', 'Review exceptions']
     : ['My activity', 'RAF summary', 'AI agreement']
   const [filters, set] = useState(defaults),
     [filtering, filter] = useState(false)
@@ -571,7 +572,9 @@ export function Insights({ team = false }: { team?: boolean }) {
             <div className="tabs-line">
               <Tabs options={tabs} value={tab} onChange={select} />
             </div>
-            {tab === 'RAF summary' ? (
+            {team && tab === 'Review exceptions' ? (
+              <Exceptions rows={data.rows} />
+            ) : tab === 'RAF summary' ? (
               <RiskTable data={data} />
             ) : tab === 'AI agreement' ? (
               <>

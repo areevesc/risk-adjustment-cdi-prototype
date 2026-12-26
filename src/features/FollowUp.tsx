@@ -25,7 +25,7 @@ import {
   type Staff,
 } from '../domain/types'
 import { ongoing } from '../domain/workflow'
-import { lookup } from '../domain/review'
+import { lookup, currentLock, evidence } from '../domain/review'
 import { downloadCSV } from '../domain/downloads'
 import {
   Button,
@@ -71,7 +71,9 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
   const query = t.type === 'Provider query',
     draft = query && ['Open', 'Draft'].includes(t.status),
     answered = t.status === 'Answered'
-  const editable = ongoing(t) && canOwn(state, t, actor) && r.status !== 'In audit'
+  const holder = currentLock(r)
+  const target = c.findings.find((f) => f.id === t.finding)
+  const editable = ongoing(t) && canOwn(state, t, actor) && r.status !== 'In audit' && !holder
   const hold = ['Prospective review', 'Scheduling outreach'].includes(t.type) && !visit(c, r)
   const code = t.code
   const [busy, wait] = useState(false)
@@ -98,7 +100,7 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
       wide
       onClose={close}
       footer={
-        cancel ? (
+        cancel && editable ? (
           <>
             <Button onClick={() => cancelling(false)}>Go back</Button>
             <Button variant="danger" disabled={busy || !response.trim()} onClick={() => submit('Cancelled')}>
@@ -185,7 +187,32 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
             {c.clinic} · Next visit {dateText(visit(c, r))}
           </p>
         </div>
-        {cancel ? (
+        {target && (
+          <details className="source-history">
+            <summary>
+              Source record · {target.evidence.length} {target.evidence.length === 1 ? 'citation' : 'citations'}
+            </summary>
+            {evidence(c, target).map(({ doc, section, line }) => (
+              <div key={line.id} className="past-record">
+                <b>
+                  {doc.title} · {dateText(doc.date)}
+                </b>
+                <small>
+                  {doc.author} · {section}
+                  {doc.kind === 'Notes' && !doc.eligibility?.signed ? ' · Unsigned' : ''}
+                </small>
+                <span>{line.text.replaceAll(' | ', ' • ')}</span>
+              </div>
+            ))}
+            <Button variant="link" onClick={() => open(c, target.id)}>
+              Review in chart
+            </Button>
+          </details>
+        )}
+        {holder && ongoing(t) && (
+          <Notice tone="warning">Read only · {fullName(state, holder.by)} has the chart open.</Notice>
+        )}
+        {cancel && editable ? (
           <Field label="Reason for cancellation">
             <textarea value={response} rows={3} maxLength={1800} onChange={(e) => enter(e.target.value)} />
           </Field>
@@ -440,6 +467,10 @@ export function FollowUp() {
                         <button className="text-link" onClick={() => change(work(c)!.id)}>
                           View task
                         </button>
+                      ) : currentLock(state.reviews[c.id]) ? (
+                        'Chart locked'
+                      ) : state.reviews[c.id].status === 'In audit' ? (
+                        'In audit'
                       ) : actor.role === 'Auditor' ? (
                         'Needed'
                       ) : (
@@ -456,7 +487,7 @@ export function FollowUp() {
                     name: 'Action',
                     className: 'buttons',
                     render: (c) =>
-                      actor.role !== 'Auditor' ? (
+                      actor.role !== 'Auditor' && !currentLock(state.reviews[c.id]) ? (
                         <Button className="sm" variant="soft" icon={CalendarPlus} onClick={() => schedule(c)}>
                           Schedule
                         </Button>
