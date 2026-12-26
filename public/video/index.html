@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#03070d" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Follow a fictional chart through coding, CDI, independent audit and manager review in Aster CDI. Watch or download the six-minute training video."
+    />
+    <title>Aster CDI · Risk adjustment and CDI review</title>
+    <link rel="icon" href="../aster.webp" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: #03070d;
+        color-scheme: dark;
+        font:
+          16px -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      }
+      video {
+        display: block;
+        width: 100%;
+        max-width: min(1920px, calc((100dvh - 104px) * 16 / 9));
+        height: auto;
+        aspect-ratio: 16/9;
+        object-fit: contain;
+        background: #000;
+      }
+      .download {
+        display: inline-flex;
+        gap: 0.6rem;
+        align-items: center;
+        justify-content: center;
+        padding: 0.8rem 1.25rem;
+        min-height: 48px;
+        border-radius: 2rem;
+        margin: 1.4rem auto;
+        font-weight: 600;
+        background: #132339;
+        color: #f4f9ff;
+        border: 1px solid #30455d;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .download:hover,
+      .download:active {
+        background: #203958;
+      }
+      .download:focus-visible {
+        outline: 3px solid #74dafa;
+        outline-offset: 3px;
+      }
+      .download svg {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        color: #6cd9f0;
+        stroke: currentColor;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+      }
+      .download span {
+        font-size: 0.875rem;
+        color: #bdd3ed;
+        font-weight: 400;
+      }
+      /* The native controls handle fullscreen. Keep the download just below
+         the frame on a sideways phone so no chart content is covered. */
+      @media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (hover: none) {
+        body {
+          padding: 0 0 env(safe-area-inset-bottom);
+          background: #000;
+        }
+        video {
+          max-width: none;
+          height: 100vh;
+          height: 100dvh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <video
+      controls
+      playsinline
+      preload="metadata"
+      width="1920"
+      height="1080"
+      poster="poster.jpg"
+      src="Aster-CDI.mp4"
+      aria-label="Risk adjustment and CDI review in Aster CDI, 6 minutes 16 seconds"
+    >
+      <track kind="captions" src="english.vtt" srclang="en" label="English" />
+    </video>
+    <a class="download" href="Aster-CDI.mp4" download="Aster-CDI.mp4">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </svg>
+      Download MP4 <span>59 MB</span>
+    </a>
+  </body>
+</html>

@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ArrowUpRight, BookOpen, ChevronRight, ExternalLink, FlaskConical, LockKeyhole } from 'lucide-react'
+import {
+  ArrowUpRight,
+  BookOpen,
+  ChevronRight,
+  CirclePlay,
+  ExternalLink,
+  FlaskConical,
+  LockKeyhole,
+} from 'lucide-react'
 import { hosted, useWorkspace } from '../session'
 import { bucketLabels, bucketDescriptions, buckets } from '../domain/types'
 import { baseCharts } from '../fixtures/charts'
@@ -116,6 +124,17 @@ export function Help() {
                 </span>
                 <h2>Workflow guide</h2>
               </div>
+              {!hosted && (
+                <a
+                  href={import.meta.env.BASE_URL + 'video/'}
+                  className="resource"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <CirclePlay size={18} aria-hidden="true" />
+                  Watch the chart review walkthrough (6:16)
+                </a>
+              )}
               <SearchBox value={q} onChange={search} placeholder="Search guides, rules or terminology" />
               <div className="flow tight">
                 {filtered.length ? (

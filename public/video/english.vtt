@@ -1,0 +1,378 @@
+WEBVTT
+
+00:00.430 --> 00:02.830
+Let's follow one fictional patient,
+
+00:02.930 --> 00:06.210
+Margaret Wilson,
+through a risk adjustment review.
+
+00:06.570 --> 00:08.630
+Ava, the administrator,
+
+00:08.700 --> 00:11.340
+opens the review policy.
+
+00:11.660 --> 00:16.000
+For this exercise,
+she sets sampling to 100%.
+
+00:16.130 --> 00:19.490
+That sends every completed chart to audit.
+
+00:21.130 --> 00:24.620
+Daniel, the manager, finds Margaret
+in the work queue.
+
+00:25.280 --> 00:28.990
+He sees her December 29th visit
+and selects her chart.
+
+00:31.410 --> 00:35.480
+He chooses Marcus Lee as the reviewer
+and saves the assignment.
+
+00:37.660 --> 00:41.090
+Marcus opens Margaret's chart
+from his own queue.
+
+00:42.020 --> 00:45.780
+Now watch what happens when Daniel
+opens the same record.
+
+00:46.630 --> 00:49.440
+He can read it,
+but only Marcus can edit.
+
+00:49.540 --> 00:52.450
+That protects the work in progress.
+
+00:53.290 --> 00:55.760
+Marcus sees the clinical record
+on the left,
+
+00:55.820 --> 00:58.210
+and coding decisions on the right.
+
+00:58.810 --> 01:02.880
+He checks the service date,
+the provider, and the signature.
+
+01:04.200 --> 01:07.920
+For diabetes, the assessment
+documents high blood sugar
+
+01:08.000 --> 01:10.800
+and an adjustment
+to the patient's insulin.
+
+01:11.240 --> 01:13.950
+Next evidence opens the lab report.
+
+01:14.070 --> 01:17.760
+Her A1c rose to 8.7%.
+
+01:18.070 --> 01:20.180
+The lab adds context.
+
+01:20.370 --> 01:23.930
+It's the signed assessment
+that supports the code.
+
+01:24.420 --> 01:27.620
+He returns to the note
+and selects Validate.
+
+01:28.420 --> 01:33.100
+The same visit addresses atrial
+fibrillation and chronic lung disease.
+
+01:33.540 --> 01:36.990
+Marcus can leave those two
+supported claims unchanged.
+
+01:37.140 --> 01:40.430
+But the claim also lists severe obesity.
+
+01:40.550 --> 01:42.840
+The clinician documents prior weight loss
+
+01:42.910 --> 01:45.860
+and says the condition
+is no longer present.
+
+01:46.950 --> 01:48.930
+Before proposing a deletion,
+
+01:49.000 --> 01:51.960
+Marcus checks the rest
+of the year's encounters.
+
+01:54.670 --> 01:58.400
+He finds no qualifying support
+and records the reason.
+
+02:00.820 --> 02:03.640
+Stage deletion holds
+the change for review.
+
+02:03.720 --> 02:05.540
+Nothing goes to a payer.
+
+02:06.430 --> 02:10.510
+Here's a deliberate oversight
+for our auditor to catch.
+
+02:10.610 --> 02:12.680
+Watch the depression finding.
+
+02:12.840 --> 02:15.340
+Marcus sees the screening score.
+
+02:15.400 --> 02:18.980
+That score alone can't establish
+the diagnosis.
+
+02:19.090 --> 02:21.620
+He disagrees with the suggested addition,
+
+02:21.690 --> 02:23.690
+but he missed a treatment plan.
+
+02:23.750 --> 02:25.410
+We'll come back to that.
+
+02:26.200 --> 02:29.190
+The clinician also documented
+food insecurity
+
+02:29.250 --> 02:31.520
+and a referral to social work.
+
+02:31.620 --> 02:36.000
+Marcus puts that finding
+on the separate, non-payment list.
+
+02:36.320 --> 02:41.830
+Now he moves into clinical
+documentation integrity, or CDI.
+
+02:42.310 --> 02:45.200
+The cardiology note
+mentions heart failure.
+
+02:45.330 --> 02:47.430
+Look closely at the date.
+
+02:47.660 --> 02:49.470
+It's from last year.
+
+02:50.420 --> 02:52.440
+Marcus checks the upcoming visit
+
+02:52.510 --> 02:54.990
+and the source in the pre-visit brief.
+
+02:55.400 --> 02:58.470
+Choosing Yes requests clarification.
+
+02:58.550 --> 03:01.900
+It doesn't add heart failure
+to this year's claim.
+
+03:02.300 --> 03:04.300
+Marcus checks the summary
+
+03:04.370 --> 03:07.460
+and confirms all seven decisions.
+
+03:08.520 --> 03:11.220
+The chart moves to Elena Rivera,
+
+03:11.340 --> 03:13.290
+the independent auditor.
+
+03:14.020 --> 03:16.460
+In her queue, she opens Margaret's case
+
+03:16.540 --> 03:18.880
+and picks the disputed finding.
+
+03:19.120 --> 03:20.990
+There's the missing evidence.
+
+03:21.060 --> 03:24.220
+The clinician documented
+recurrent, moderate depression
+
+03:24.280 --> 03:25.890
+in the signed assessment.
+
+03:25.970 --> 03:28.910
+The plan continues medication
+and counseling,
+
+03:29.130 --> 03:31.410
+with a recheck in four weeks.
+
+03:32.320 --> 03:34.780
+Elena returns just this finding.
+
+03:34.890 --> 03:38.140
+Her feedback tells Marcus
+exactly where to look.
+
+03:39.810 --> 03:41.500
+Back in the coder's queue,
+
+03:41.600 --> 03:45.120
+only the depression finding
+needs a new decision.
+
+03:46.090 --> 03:50.470
+Marcus confirms that the code
+is missing from the current claims.
+
+03:51.210 --> 03:54.490
+He follows the first citation
+back to the signed note
+
+03:54.600 --> 03:56.980
+and records his rationale.
+
+03:59.380 --> 04:02.350
+Now Marcus selects Add to claim
+
+04:02.780 --> 04:04.860
+and checks the revised summary.
+
+04:04.920 --> 04:06.990
+The other decisions are still there.
+
+04:07.120 --> 04:09.600
+He confirms the review again.
+
+04:10.730 --> 04:12.370
+Elena reopens the case
+
+04:12.430 --> 04:15.470
+to verify the correction
+before she signs off.
+
+04:16.290 --> 04:18.150
+Under Notes & history,
+
+04:18.980 --> 04:22.360
+Elena compares the original decision
+with the correction.
+
+04:22.470 --> 04:24.560
+She verifies the evidence.
+
+04:25.270 --> 04:27.030
+Select Pass review,
+
+04:27.140 --> 04:29.150
+and record your findings.
+
+04:30.200 --> 04:32.770
+Both the return and the final approval
+
+04:32.840 --> 04:34.880
+stay in the audit history.
+
+04:35.420 --> 04:38.370
+With the audit complete,
+Marcus opens Follow-up
+
+04:38.450 --> 04:41.250
+and finds the heart failure question.
+
+04:42.450 --> 04:45.020
+He checks that it cites the prior visit
+
+04:45.090 --> 04:47.850
+and leaves room for the clinician
+to disagree.
+
+04:48.560 --> 04:51.310
+He queues the question
+inside the simulation.
+
+04:51.390 --> 04:53.510
+Nothing is sent externally.
+
+04:54.270 --> 04:56.170
+In this simulated reply,
+
+04:56.450 --> 05:00.550
+the clinician can't confirm the condition
+from the available record.
+
+05:01.110 --> 05:04.560
+Marcus records the response
+and closes the task.
+
+05:05.080 --> 05:06.630
+The question is resolved.
+
+05:06.690 --> 05:09.850
+Heart failure hasn't been
+added to the claim.
+
+05:11.040 --> 05:13.220
+Daniel uses Team insights to review
+
+05:13.300 --> 05:15.660
+completed work and audit results.
+
+05:16.430 --> 05:18.250
+The risk score summary
+
+05:18.310 --> 05:21.680
+separates demographic factors
+from clinical findings.
+
+05:23.120 --> 05:26.010
+In Exports, he filters by Margaret's name
+
+05:26.100 --> 05:28.430
+and checks the proposed addition.
+
+05:30.150 --> 05:32.660
+The proposed deletion and the social need
+
+05:32.720 --> 05:34.750
+each have a separate list.
+
+05:37.490 --> 05:41.050
+Daniel prepares a sample file
+for Margaret's plan
+
+05:41.120 --> 05:43.130
+and checks the member number.
+
+05:44.010 --> 05:46.970
+He saves the demonstration file locally.
+
+05:47.260 --> 05:50.190
+The batch stays available in history.
+
+05:51.590 --> 05:56.690
+Finally, Ava restores the original
+10% sampling rate.
+
+05:58.000 --> 06:00.400
+She searches the activity log
+
+06:00.480 --> 06:03.530
+for Margaret to see who did what.
+
+06:04.300 --> 06:06.560
+The team can trace the correction,
+
+06:06.620 --> 06:08.220
+the independent approval,
+
+06:08.330 --> 06:10.740
+and follow-up response.

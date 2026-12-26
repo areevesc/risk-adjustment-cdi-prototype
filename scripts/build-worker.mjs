@@ -1,6 +1,6 @@
 import { build } from 'esbuild'
 import { readdir, readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises'
-import { extname } from 'node:path'
+import { extname, relative, sep } from 'node:path'
 import { existsSync } from 'node:fs'
 
 const types = {
@@ -16,6 +16,8 @@ const assets = {}
 for (const name of await readdir('dist', { recursive: true, withFileTypes: true })) {
   if (!name.isFile()) continue
   const path = name.parentPath + '/' + name.name
+  // The standalone training video is distributed by GitHub Pages only.
+  if (relative('dist', path).startsWith('video' + sep)) continue
   const mime = types[extname(name.name)]
   if (!mime) throw Error('Missing MIME type for ' + path)
   assets[path.slice(4)] = [mime, (await readFile(path)).toString('base64')]

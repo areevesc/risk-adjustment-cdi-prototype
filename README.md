@@ -1,6 +1,6 @@
 # Aster CDI
 
-[Open the public demo](https://areevesc.github.io/risk-adjustment-cdi-prototype/) · [Import guide](docs/integrations.md) · [Scoring](docs/scoring.md) · [Design and practice cases](docs/verification.md)
+[Open the public demo](https://areevesc.github.io/risk-adjustment-cdi-prototype/) · [Watch or download the walkthrough (6:16)](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/) · [Import guide](docs/integrations.md) · [Scoring](docs/scoring.md) · [Design and practice cases](docs/verification.md)
 
 Aster is an interactive Medicare Advantage risk adjustment and clinical documentation integrity training workspace. It includes 64 current-year charts, 16 retrospective charts and 12 authored feed cases. The census is fixed at December 26, 2026 so each decision can be demonstrated against a consistent record.
 
