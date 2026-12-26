@@ -24,18 +24,21 @@ import {
   type Bucket,
   dateText,
   fullName,
+  codingOnly,
+  codingTiming,
 } from '../domain/types'
 import {
   actions,
   decisionLabel,
   blocked,
   categoryName,
-  destination,
+  routeLabel,
   evidence,
   issueLabels,
   suggested,
   mayRetain,
 } from '../domain/review'
+import { activeTask, workItem, reviewCandidates, serviceHold } from '../domain/documentation'
 import { hccText } from '../domain/risk'
 import { useWorkspace } from '../session'
 import { Button, Icon, Notice } from '../ui/primitives'
@@ -68,16 +71,22 @@ type Props = {
   undo: () => void
   onNote: () => void
   onSummary: () => void
+  request: () => void
 }
 function Condition({ props, f }: { props: Props; f: Finding }) {
   const { c, r, selected, outcomes, index, writable, hideAI, onSelect, locate, onAction, undo, onNote } = props
-  const { state } = useWorkspace()
+  const { state, actor } = useWorkspace()
   const [why, showWhy] = useState(false)
   const [sources, showSources] = useState(false)
   const active = selected === f,
     resolved = outcomes[f.id],
     mapped = hccText(f.code, c.sex)
-  const ai = state.settings.ai && !hideAI
+  const referOnly = f.bucket === 'cdi' && codingOnly(actor)
+  const prior = workItem(state, c, f, referOnly ? 'Pre-visit' : codingTiming(c))
+  const waiting = !!prior && activeTask(prior) && !referOnly
+  const ask = writable && !prior && reviewCandidates(state, c, codingTiming(c)).includes(f)
+  const discrepancy = f.prebill && !f.supported
+  const ai = state.settings.ai && !hideAI && !referOnly && !waiting
   const refs = active ? evidence(c, f) : []
   const position = Math.min(index, refs.length - 1)
   const ref = refs[position]
@@ -87,7 +96,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
     f,
     f.bucket === 'add' ? 'Add to claim' : f.bucket === 'delete' ? 'Delete' : 'Validate',
   )
-  const op = actions(f)
+  const op: Opinion[] = referOnly ? ['Send to prospective'] : actions(f)
   const retainable = writable && !resolved && mayRetain(c, r, f)
   return (
     <article
@@ -107,7 +116,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
           <Icon bucket={f.bucket} size={21} />
         )}
         <span className="condition-name">
-          <strong>{f.code}</strong>
+          {!discrepancy && <strong>{f.code}</strong>}
           <span>{f.label}</span>
         </span>
         {resolved && !active ? (
@@ -119,7 +128,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                 : decisionLabel(f, resolved.action)}
           </span>
         ) : (
-          <span className="hcc">{mapped || f.program || 'Non-payment'}</span>
+          <span className="hcc">{discrepancy ? 'Unresolved' : mapped || f.program || 'Non-payment'}</span>
         )}
         {active ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
       </button>
@@ -127,7 +136,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
         <div className="condition-detail">
           <div className="badges">
             <span className={'tag claim ' + (f.claim ? 'on' : 'off')}>
-              {f.claim ? 'On claim' : 'Not on claim'}
+              {f.prebill ? 'Unbilled' : f.claim ? 'On claim' : 'Not on claim'}
             </span>
             <span className="category-label">
               <Icon bucket={f.bucket} size={16} />
@@ -161,7 +170,9 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                   ? 'Claim review'
                   : f.bucket === 'cdi'
                     ? 'Historical evidence'
-                    : 'Supporting evidence'}
+                    : discrepancy
+                      ? 'Conflicting evidence'
+                      : 'Supporting evidence'}
               </span>
               {sources ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
             </button>
@@ -229,7 +240,9 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
           {ref ? (
             <div className="evidence">
               <button className="excerpt" title="Show evidence in chart" onClick={() => locate(position, true)}>
-                “{ref.line.excerpt ?? ref.line.text.replaceAll(' | ', ' • ')}”
+                {/* Show the complete source line. A highlight may isolate a lab or screening result
+                    and omit the clinician's diagnosis, negation or treatment. */}
+                “{ref.line.text.replaceAll(' | ', ' • ')}”
               </button>
               <div className="citation">
                 <button title={ref.doc.title} onClick={() => locate(position, true)}>
@@ -272,7 +285,11 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
             <small className="problem">{issueLabels(ref.doc).join(' · ')}</small>
           )}
           {f.bucket === 'cdi' && (
-            <p className="question">Should the treating clinician review this condition at the next visit?</p>
+            <p className="question">
+              {referOnly
+                ? 'Historical finding only. Refer to CDI to assess relevance for a future visit. This does not change the claim.'
+                : 'Should the treating clinician review this condition at the next visit?'}
+            </p>
           )}
           {resolved ? (
             <div className="result">
@@ -293,7 +310,8 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
               ) : (
                 <>
                   <span>
-                    {fullName(state, resolved.by)} · {dateText(resolved.at)} · {destination(c, r, resolved, f)}
+                    {fullName(state, resolved.by)} · {dateText(resolved.at)} ·{' '}
+                    {routeLabel(state, c, resolved, f)}
                   </span>
                   {resolved.reason && <p>{resolved.reason}</p>}
                   {resolved.comment && <p>{resolved.comment}</p>}
@@ -306,7 +324,10 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                 <div className="recommend">
                   <button onClick={() => showWhy(!why)} aria-expanded={why}>
                     <Sparkles size={17} />
-                    Suggested<span className="tag">{rec ? decisionLabel(f, rec) : 'Auditor review'}</span>
+                    Suggested
+                    <span className="tag">
+                      {discrepancy ? 'Clarify stage' : rec ? decisionLabel(f, rec) : 'Auditor review'}
+                    </span>
                     <ChevronDown size={14} />
                   </button>
                   {retainable && <span className="keep-claim">No change required</span>}
@@ -320,11 +341,33 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
               )}
               {ai && why && <p className="reason">{f.rationale}</p>}
               {blockedAction && f.bucket !== 'cdi' && <p className="reason">{blockedAction}</p>}
-              {writable && (
+              {prior && (
+                <div className="result">
+                  <b>
+                    {referOnly ? 'Pre-visit review' : 'CDI review'} · {prior.status}
+                  </b>
+                  <p>{prior.response || prior.referral || prior.summary}</p>
+                  {!referOnly && prior.response && (
+                    <small>Verify the signed encounter documentation before coding.</small>
+                  )}
+                </div>
+              )}
+              {ask && (
+                <Button
+                  className="clarification"
+                  icon={SquareArrowOutUpRight}
+                  variant={c.concurrent && !f.supported ? 'primary' : 'link'}
+                  title={'Request documentation review for the ' + dateText(c.lastVisit) + ' encounter'}
+                  onClick={props.request}
+                >
+                  Request CDI review
+                </Button>
+              )}
+              {writable && !waiting && (
                 <div className="decision-actions">
                   {op.map((action) => {
                     const reason = blocked(c, f, action)
-                    const primary = ai ? rec === action : op[0] === action
+                    const primary = (!c.concurrent || f.supported) && (ai ? rec === action : op[0] === action)
                     return (
                       <span key={action} title={reason || undefined}>
                         <Button
@@ -333,7 +376,7 @@ function Condition({ props, f }: { props: Props; f: Finding }) {
                           variant={primary ? 'primary' : 'secondary'}
                           onClick={() => onAction(action)}
                         >
-                          {decisionLabel(f, action)}
+                          {referOnly && prior ? 'Link CDI review' : decisionLabel(f, action)}
                         </Button>
                       </span>
                     )
@@ -371,7 +414,7 @@ export function ConditionPanel(props: Props) {
     <section className="panel split-panel conditions" aria-label="Condition review">
       <div className="condition-head">
         <div className="split-heading">
-          <h2>Condition review</h2>
+          <h2>{c.concurrent ? 'Pre-bill coding' : 'Condition review'}</h2>
           {state.settings.ai && !hideAI && (
             <span
               className="tag simulated"
@@ -395,7 +438,7 @@ export function ConditionPanel(props: Props) {
           if (!rows.length) return null
           return (
             <section key={g.title}>
-              <h3>{g.title}</h3>
+              <h3>{c.concurrent ? 'Unbilled encounter' : g.title}</h3>
               {rows.map((f) => (
                 <Condition key={f.id} f={f} props={props} />
               ))}
@@ -403,7 +446,7 @@ export function ConditionPanel(props: Props) {
           )
         })}
       </div>
-      {count + canKeep === c.findings.length && writable && (
+      {count + canKeep === c.findings.length && writable && !serviceHold(state, c) && (
         <div className="all-resolved">
           <span>
             <ShieldCheck size={18} />

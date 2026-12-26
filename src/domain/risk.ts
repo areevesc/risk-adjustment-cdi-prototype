@@ -60,15 +60,19 @@ export function scoreReview(chart: Chart, r: Review, tasks?: Task[]) {
   const baseline = chart.findings.filter(claimed)
   const decisions = r.decisions
   const closed = chart.findings.filter(
-    (f) => (claimed(f) && decisions[f.id]?.action !== 'Delete') || decisions[f.id]?.action === 'Add to claim',
+    (f) =>
+      (claimed(f) && decisions[f.id]?.action !== 'Delete') ||
+      (!chart.concurrent && decisions[f.id]?.action === 'Add to claim'),
   )
   const pending = chart.findings.flatMap((f) => {
+    if (chart.concurrent) return []
     if (claimed(f) || f.program || !['add', 'cdi'].includes(f.bucket)) return []
     const d = decisions[f.id]
     if (!d) return [f.code]
     const follow =
       chart.year === 2026 &&
       (d.action === 'Yes' ||
+        d.action === 'Send to prospective' ||
         d.action === 'Change' ||
         (d.action === 'Disagree' && ['Conflicting evidence', 'Not enough MEAT'].includes(d.reason || '')))
     if (!follow) return []
@@ -81,7 +85,17 @@ export function scoreReview(chart: Chart, r: Review, tasks?: Task[]) {
     )
       return []
     // A question to a clinician is still an open scenario, never a claim.
-    return [d.code || f.code]
+    return [
+      tasks?.find(
+        (t) =>
+          t.chart === chart.id &&
+          t.finding === f.id &&
+          t.timing === 'Pre-visit' &&
+          !['Closed', 'Cancelled'].includes(t.status),
+      )?.code ||
+        d.code ||
+        f.code,
+    ]
   })
   const current = score(
     chart,
@@ -94,6 +108,7 @@ export function scoreReview(chart: Chart, r: Review, tasks?: Task[]) {
   const possible = score(chart, [...closed.map((f) => f.code), ...pending])
   // Bucket amounts are marginal scenarios. Categories interact and must never be summed.
   const bucket = (b: Bucket) => {
+    if (chart.concurrent) return 0
     const group = chart.findings.filter((f) => f.bucket === b)
     const inClaim = b === 'validated' || b === 'delete'
     const scenario = score(

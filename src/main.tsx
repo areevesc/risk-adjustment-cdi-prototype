@@ -10,3 +10,4 @@ import './styles/intake.css'
 import './styles/medical.css'
 
 createRoot(document.getElementById('root')!).render(<App />)
+import './styles/documentation.css'

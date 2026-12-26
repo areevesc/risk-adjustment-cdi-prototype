@@ -26,6 +26,9 @@ import {
   type Source,
   assignee,
   canAudit,
+  canPlan,
+  canCode,
+  codingTiming,
   management,
   bucketLabels,
   buckets,
@@ -45,6 +48,7 @@ import {
   evidence,
   allCharts,
 } from '../domain/review'
+import { serviceHold, workItem } from '../domain/documentation'
 import { raf, scoreReview } from '../domain/risk'
 import { Button, Confirm, Empty, Icon, Notice, StatusTag, Tabs } from '../ui/primitives'
 import { VisitBrief } from './VisitBrief'
@@ -62,6 +66,7 @@ import {
 import { downloadReview } from '../domain/downloads'
 
 type Dialog =
+  | 'requestCdi'
   | 'risk'
   | 'pend'
   | 'audit'
@@ -107,9 +112,10 @@ function Review({ c }: { c: Chart }) {
   const [line, noteLine] = useState<string>()
   const audit = state.audits.find((a) => a.chart === c.id && !a.result)
   const lock = currentLock(r, now)
-  const owned = lock?.by === actor.id && lock.token === sessionToken
+  const owned = lock?.by === actor.id && lock.token === sessionToken && !lock.timing
+  const hold = serviceHold(state, c)
   const readonly = isFinal(r) || !canWork(r, actor) || (!!lock && !owned)
-  const writable = !!owned && canEdit(r, actor),
+  const writable = !!owned && !hold && canEdit(r, actor),
     auditing = !!owned && !!audit && canAudit(actor)
   const outcomes = useMemo(() => derived(c, r, state.settings.threshold), [c, r, state.settings.threshold])
   const flagged = audit?.doc ? c.documents.find((d) => d.id === audit.doc) : undefined
@@ -139,11 +145,12 @@ function Review({ c }: { c: Chart }) {
     stamp: 0,
   }))
   const risk = useMemo(() => scoreReview(c, r, state.tasks), [c, r, state.tasks])
-  const eligible = canWork(r, actor)
+  const eligible = canWork(r, actor) && !hold
   const held = useRef(false)
   const close = () => show(undefined)
   const returnTo = screen.from && screen.from !== 'review' ? screen.from : 'queue'
-  const back = () => go(returnTo)
+  const workQueue = () => go('queue', c.concurrent ? 'concurrent' : undefined)
+  const back = () => (returnTo === 'queue' ? workQueue() : go(returnTo))
   const acquire = useCallback(async () => {
     const response = await send({ type: 'acquire', chart: c.id })
     if (response) held.current = true
@@ -222,7 +229,7 @@ function Review({ c }: { c: Chart }) {
     if (n) open(n)
     else {
       notify('No other available charts.')
-      go('queue')
+      workQueue()
     }
   }
   function act(a: Opinion) {
@@ -268,7 +275,7 @@ function Review({ c }: { c: Chart }) {
         : 'Review completed for ' + c.name,
     )
     if (nextOne) nextPatient()
-    else go('queue')
+    else workQueue()
   }
   function note(id?: string) {
     noteLine(id)
@@ -283,19 +290,13 @@ function Review({ c }: { c: Chart }) {
     const f = matching.find((f) => !outcomes[f.id]) || matching[0]
     if (f) choose(f)
   }
-  const hasOther = canEdit(r, actor) && next(c.id)
+  const hasOther = !hold && canEdit(r, actor) && next(c.id)
   const isLocked = lock && !owned
   const unlockable = management(actor) && isLocked
   const coverable =
-    actor.role === 'CDI Coder' &&
-    !!r.owner &&
-    r.owner !== actor.id &&
-    !r.cover &&
-    !lock &&
-    !isFinal(r) &&
-    !audit
+    canCode(actor) && !!r.owner && r.owner !== actor.id && !r.cover && !lock && !isFinal(r) && !audit
   const hasNotes = !!r.notes?.length
-  const editableHeader = !readonly && r.status !== 'In audit'
+  const editableHeader = !readonly && r.status !== 'In audit' && !hold
   const print = () => {
     setMore(false)
     window.print()
@@ -309,7 +310,7 @@ function Review({ c }: { c: Chart }) {
             <span>{title[returnTo]}</span>
           </button>
           <span className="slash">/</span>
-          <h1>Chart review</h1>
+          <h1>{audit && canAudit(actor) ? 'Audit review' : codingTiming(c) + ' coding'}</h1>
           <StatusTag status={r.status} />
         </div>
         <div className="review-actions">
@@ -321,7 +322,12 @@ function Review({ c }: { c: Chart }) {
               <Button icon={SquareArrowOutUpRight} disabled={!writable} onClick={() => show('route')}>
                 Send to audit
               </Button>
-              <Button icon={Check} variant="primary" disabled={!writable} onClick={() => show('complete')}>
+              <Button
+                icon={Check}
+                variant="primary"
+                disabled={!writable || !!hold}
+                onClick={() => show('complete')}
+              >
                 Complete review
               </Button>
             </>
@@ -332,6 +338,8 @@ function Review({ c }: { c: Chart }) {
             </Button>
           )}
           {isFinal(r) &&
+            !hold &&
+            !isLocked &&
             canAudit(actor) &&
             !state.batches.some((b) => b.keys.some((k) => k.startsWith(c.id + '/'))) && (
               <Button onClick={() => show('startAudit')} icon={ShieldCheck}>
@@ -376,17 +384,19 @@ function Review({ c }: { c: Chart }) {
                     Add review note
                   </button>
                 )}
-                {c.year === 2026 && (
+                {!c.concurrent && c.year === 2026 && (
                   <button onClick={() => option('brief')}>
                     <CalendarDays />
                     Pre-visit brief
                   </button>
                 )}
-                <button onClick={() => option('risk')}>
-                  <ListChecks />
-                  RAF breakdown
-                </button>
-                {!isLocked && actor.role !== 'Auditor' && c.year === 2026 && (
+                {!c.concurrent && (
+                  <button onClick={() => option('risk')}>
+                    <ListChecks />
+                    RAF breakdown
+                  </button>
+                )}
+                {!c.concurrent && !isLocked && canPlan(actor) && c.year === 2026 && (
                   <button onClick={() => option('schedule')}>
                     <CalendarDays />
                     {visit(c, r) ? 'Reschedule visit' : 'Schedule visit'}
@@ -443,7 +453,12 @@ function Review({ c }: { c: Chart }) {
             </span>
             <span>{c.memberId}</span>
             <span>{c.payer}</span>
-            {c.year === 2026 ? (
+            <span>
+              Visit <b>{dateText(c.lastVisit)}</b>
+            </span>
+            {c.concurrent ? (
+              <span>Open encounter · Unbilled</span>
+            ) : c.year === 2026 ? (
               <span>
                 Next visit <b>{dateText(visit(c, r))}</b>
               </span>
@@ -452,37 +467,39 @@ function Review({ c }: { c: Chart }) {
             )}
           </div>
         </div>
-        <div className="risk-line">
-          <button className="total-raf" onClick={() => show('risk')} title="View RAF breakdown">
-            <span>
-              Total RAF <strong>{raf(risk.current.total)}</strong>
-            </span>
-            <small>
-              Demographic <b>{raf(risk.current.demographic)}</b>
-            </small>
-          </button>
-          {buckets.map((b) => {
-            const n = c.findings.filter((f) => f.bucket === b).length
-            return (
-              <button
-                key={b}
-                className="risk-group"
-                onClick={() => filterBucket(b)}
-                disabled={!n}
-                title={bucketLabels[b] + ' · Marginal RAF against the original claims'}
-              >
-                <Icon bucket={b} box size={21} />
-                <span>
-                  <strong>{bucketLabels[b]}</strong>
-                  <small>
-                    <b>{n}</b>
-                    <span>RAF {raf(risk.bucket(b))}</span>
-                  </small>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        {!c.concurrent && (
+          <div className="risk-line">
+            <button className="total-raf" onClick={() => show('risk')} title="View RAF breakdown">
+              <span>
+                Total RAF <strong>{raf(risk.current.total)}</strong>
+              </span>
+              <small>
+                Demographic <b>{raf(risk.current.demographic)}</b>
+              </small>
+            </button>
+            {buckets.map((b) => {
+              const n = c.findings.filter((f) => f.bucket === b).length
+              return (
+                <button
+                  key={b}
+                  className="risk-group"
+                  onClick={() => filterBucket(b)}
+                  disabled={!n}
+                  title={bucketLabels[b] + ' · Marginal RAF against the original claims'}
+                >
+                  <Icon bucket={b} box size={21} />
+                  <span>
+                    <strong>{bucketLabels[b]}</strong>
+                    <small>
+                      <b>{n}</b>
+                      <span>RAF {raf(risk.bucket(b))}</span>
+                    </small>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
       {isLocked ? (
         <Notice tone="warning">
@@ -503,6 +520,16 @@ function Review({ c }: { c: Chart }) {
           {canAudit(actor) && !owned && (
             <Button variant="link" onClick={acquire}>
               Open for audit
+            </Button>
+          )}
+        </Notice>
+      ) : hold ? (
+        <Notice tone="warning">
+          <b>Coding on hold</b> · {codingTiming(c)} CDI review · {hold.status} · {fullName(state, hold.owner)}.
+          Resolve the documentation question before coding.
+          {canPlan(actor) && (
+            <Button variant="link" onClick={() => go('review', c.id, 'cdi', hold.finding, codingTiming(c))}>
+              Open CDI review
             </Button>
           )}
         </Notice>
@@ -535,6 +562,10 @@ function Review({ c }: { c: Chart }) {
           >
             Open for review
           </Button>
+        </Notice>
+      ) : r.clarification ? (
+        <Notice tone="success">
+          <b>Signed addendum received</b> · {c.provider} · Check the clarification against the original note.
         </Notice>
       ) : r.note && ['Pended', 'Returned'].includes(r.status) ? (
         <Notice tone="warning">
@@ -580,6 +611,7 @@ function Review({ c }: { c: Chart }) {
           onSelect={choose}
           locate={changeRef}
           onAction={act}
+          request={() => show('requestCdi')}
           undo={() =>
             selected && send({ type: 'undo', chart: c.id, finding: selected.id }, 'Decision reversed')
           }
@@ -592,9 +624,37 @@ function Review({ c }: { c: Chart }) {
           c={c}
           close={close}
           jump={jumpFromDialog}
-          canSchedule={!isLocked && actor.role !== 'Auditor'}
+          canSchedule={!isLocked && canPlan(actor)}
           plan={() => show('schedule')}
         />
+      )}
+      {dialog === 'requestCdi' && selected && (
+        <Confirm
+          title="Request CDI review"
+          action="Pend and refer"
+          onClose={close}
+          reason="Documentation question for CDI"
+          placeholder="Identify the discrepancy or missing detail and the source to review."
+          submit={async (reason) => {
+            if (workItem(state, c, selected, codingTiming(c))) return
+            if (
+              await send(
+                { type: 'requestCdi', chart: c.id, finding: selected.id, reason },
+                'Coding pended · Referral sent to CDI',
+              )
+            )
+              workQueue()
+          }}
+        >
+          <strong>
+            {c.name} · {dateText(c.lastVisit)} · {codingTiming(c)}
+          </strong>
+          <p>
+            CDI will review the documentation for this encounter and determine whether clarification is needed.
+            Coding pauses until the referral is resolved.
+          </p>
+          <Notice>This is an internal referral. Only the clinician can clarify a diagnosis.</Notice>
+        </Confirm>
       )}
       {dialog === 'risk' && <RiskDetail c={c} close={close} />}
       {dialog === 'decision' && selected && (
@@ -655,7 +715,7 @@ function Review({ c }: { c: Chart }) {
           flag={dialog === 'flag'}
           done={() => {
             notify('Chart routed for review')
-            go('queue')
+            workQueue()
           }}
         />
       )}
@@ -682,7 +742,7 @@ function Review({ c }: { c: Chart }) {
           reason="Reason for pending"
           placeholder="What needs follow-up?"
           submit={async (reason) => {
-            if (await send({ type: 'pend', chart: c.id, reason }, 'Chart pended · Draft saved')) go('queue')
+            if (await send({ type: 'pend', chart: c.id, reason }, 'Chart pended · Draft saved')) workQueue()
           }}
         >
           <p>Save your decisions and release {c.name}’s chart. Resume it from Pended.</p>
@@ -740,7 +800,7 @@ function Review({ c }: { c: Chart }) {
               (await send({ type: 'release', chart: c.id })) &&
               (await send({ type: 'endCoverage', chart: c.id }))
             )
-              go('queue')
+              workQueue()
           }}
         >
           <p>Return this review and saved decisions to {fullName(state, r.owner)}.</p>
@@ -750,12 +810,14 @@ function Review({ c }: { c: Chart }) {
         <h1>Aster CDI · Review worksheet</h1>
         <h2>{patientName(c)}</h2>
         <p>
-          {c.payer} · CY {c.year} · Total RAF {raf(risk.current.total)} · Demo only
+          {c.payer} · CY {c.year} ·{' '}
+          {c.concurrent ? 'Concurrent coding · Unbilled' : 'Total RAF ' + raf(risk.current.total)} · Demo only
         </p>
         {c.findings.map((f) => (
           <section key={f.id}>
             <h3>
-              {f.code} · {f.label}
+              {f.code && f.code + ' · '}
+              {f.label}
             </h3>
             <p>
               {outcomes[f.id]?.automatic || decisionLabel(f, outcomes[f.id]?.action) || 'Open'}{' '}

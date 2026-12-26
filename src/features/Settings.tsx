@@ -18,7 +18,11 @@ import { Avatar, Button, Field, Modal, Notice, PageHead, SearchBox, Select, Tabs
 import { Sheet, Member, PanelTitle, distinct } from '../ui/Sheet'
 import { TeamAccess } from './TeamAccess'
 const descriptions: Record<Role, string> = {
-  'CDI Coder': 'Review and pend charts, flag sources, manage follow-up and track personal results.',
+  'CDI Coder': 'Combined role. Work coding reviews and perform CDI reviews in their separate workspaces.',
+  'Risk Adjustment Coder':
+    'Review signed documentation for concurrent coding or retrospective claim reconciliation. Refer documentation questions to CDI.',
+  'CDI Specialist':
+    'Plan for upcoming visits, review documentation during and after encounters, and manage provider clarifications.',
   Auditor: 'Check documentation, draw quality samples, resolve escalations and return charts for correction.',
   Manager:
     'Assign and cover reviews, oversee team performance, manage audits, import files and prepare exports.',

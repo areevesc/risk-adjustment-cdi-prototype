@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronRight, FileText } from 'lucide-react'
 import { useWorkspace } from '../session'
 import { type Chart, type Line, type Source, dateText, visit } from '../domain/types'
+import { workItem } from '../domain/documentation'
 import { derived, destination, evidence } from '../domain/review'
 import { Button, Modal, Notice } from '../ui/primitives'
 
@@ -42,17 +43,12 @@ export function VisitBrief({ c, close, jump, plan, canSchedule }: Props) {
   const topics = c.findings.flatMap((f) => {
     const d = outcomes[f.id]
     const route = d ? destination(c, r, d, f) : ''
-    const t = state.tasks.find(
-      (t) =>
-        t.chart === c.id &&
-        t.finding === f.id &&
-        ['Provider query', 'Prospective review'].includes(t.type) &&
-        !['Cancelled', 'Closed'].includes(t.status),
-    )
+    const t = workItem(state, c, f, 'Pre-visit')
+    if (t?.status === 'Closed') return []
     if (
       d?.automatic ||
       (r.completed && !t) ||
-      (!d && f.bucket !== 'cdi') ||
+      (!d && !t && f.bucket !== 'cdi') ||
       (d && !['Provider query', 'Prospective review'].includes(route))
     )
       return []
@@ -68,7 +64,9 @@ export function VisitBrief({ c, close, jump, plan, canSchedule }: Props) {
         label: t
           ? t.type === 'Provider query'
             ? t.status + ' question'
-            : 'Needs appointment'
+            : appointment
+              ? 'CDI referral'
+              : 'Needs appointment'
           : d
             ? 'Pending completion'
             : 'Needs reviewer decision',
@@ -113,9 +111,7 @@ export function VisitBrief({ c, close, jump, plan, canSchedule }: Props) {
         {topics.length > 0 && (
           <section>
             <h3>Questions for review</h3>
-            <p className="minor">
-              These items need clinical clarification. Historical findings may have changed.
-            </p>
+            <p className="minor">Check relevance to this visit. Historical diagnoses may have changed.</p>
             {topics.map(({ f, x, label }) => (
               <div className="past-record" key={f.id}>
                 <div className="spread">

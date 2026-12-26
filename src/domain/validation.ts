@@ -7,11 +7,13 @@ import {
   opinions,
   reasons,
   roles,
+  timings,
   safeKey,
   snapshotDay,
   type Chart,
 } from './types'
 import { ageAt, hccs } from './risk'
+import { selectableCode } from './terminology'
 import { actions, claimSupport } from './review'
 const id = z.string().min(1).max(100).refine(safeKey, 'Invalid identifier')
 const label = z.string().trim().min(1).max(180)
@@ -137,6 +139,8 @@ const chart = z
       if (new Set(keys).size !== keys.length) fail('Duplicate document, evidence or finding ID.')
     if (c.documents.some((d) => d.date > c.received)) fail('A document is dated after receipt.')
     for (const f of c.findings) {
+      if (f.bucket !== 'cdi' && !selectableCode(f.code, f.claim?.date || c.lastVisit))
+        fail('Code ' + f.code + ' is no longer reportable on the source date. Check the ICD-10-CM release.')
       if (!actions(f).includes(f.suggestion))
         fail('The recommendation for ' + f.code + ' is outside its review category.')
       if (f.program && (hccs(f.code, c.sex).length || f.claim))
@@ -191,7 +195,21 @@ export const scheduleSchema = z
 const basic = { chart: id }
 const auditBase = { ...basic, audit: id }
 export const command = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('acquire'), ...basic }),
+  z.object({ type: z.literal('acquire'), ...basic, timing: z.enum(timings).optional() }),
+  z.object({ type: z.literal('requestCdi'), ...basic, finding: id, reason: body }),
+  z.object({
+    type: z.literal('screenCdi'),
+    ...basic,
+    timing: z.enum(timings),
+    finding: id,
+    result: z.enum(['Prepare', 'Dismiss', 'Change']),
+    code: code.optional(),
+    reason: body,
+    text: body.optional(),
+    aiShown: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal('finishCdi'), ...basic, timing: z.enum(timings), note: body }),
+  z.object({ type: z.literal('simulateClarification'), ...basic, task: id }),
   z.object({ type: z.literal('release'), ...basic }),
   z.object({ type: z.literal('renew'), ...basic }),
   z.object({ type: z.literal('override'), ...basic, reason: body }),

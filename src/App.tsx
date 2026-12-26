@@ -2,6 +2,8 @@ import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Shell } from './ui/Shell'
 const ReviewPage = lazy(() => import('./features/Review').then((m) => ({ default: m.ReviewPage })))
 import { Queue } from './features/Queue'
+const CdiQueue = lazy(() => import('./features/CdiReview').then((m) => ({ default: m.CdiQueue })))
+const CdiReview = lazy(() => import('./features/CdiReview').then((m) => ({ default: m.CdiReview })))
 const FollowUp = lazy(() => import('./features/FollowUp').then((m) => ({ default: m.FollowUp })))
 const Exports = lazy(() => import('./features/Exports').then((m) => ({ default: m.Exports })))
 const Imports = lazy(() => import('./features/Imports').then((m) => ({ default: m.Imports })))
@@ -25,7 +27,11 @@ function Content() {
         </Empty>
       )
     switch (screen.page) {
+      case 'cdi':
+        return <CdiQueue key={screen.id} />
       case 'review':
+        if (screen.from === 'cdi' && screen.timing)
+          return <CdiReview key={String(screen.id) + screen.timing} timing={screen.timing} />
         return <ReviewPage />
       case 'follow-up':
         return <FollowUp />
@@ -44,7 +50,7 @@ function Content() {
       case 'audits':
         return <Audits />
       default:
-        return <Queue />
+        return <Queue key={screen.id} />
     }
   }
   return (

@@ -1,4 +1,5 @@
 // Narrow D1 interface also exercised against SQLite by the test suite.
+import { upgrade } from '../src/domain/seed'
 import type { State, Staff, Role } from '../src/domain/types'
 
 export interface Prepared {
@@ -69,7 +70,7 @@ export async function getTeam(db: Database, id: string): Promise<Team> {
     revision: row.revision,
     members: JSON.parse(row.roster),
     invites: JSON.parse(row.invites),
-    state: JSON.parse(row.payload),
+    state: upgrade(JSON.parse(row.payload)),
   }
 }
 export async function addTeam(db: Database, t: Team) {

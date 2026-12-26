@@ -9,9 +9,10 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { initial } from './domain/seed'
+import { initial, upgrade } from './domain/seed'
 import { apply } from './domain/workflow'
-import { management, profiles, type State, type Staff, type Chart } from './domain/types'
+import { management, profiles, timings, type Timing, type State, type Staff, type Chart } from './domain/types'
+import { serviceHold } from './domain/tasks'
 import { allCharts, canWork, currentLock } from './domain/review'
 import type { Command } from './domain/validation'
 
@@ -21,6 +22,7 @@ export const localKey = 'aster.demo.v1'
 export const sessionToken = crypto.randomUUID()
 export const navigation = [
   'queue',
+  'cdi',
   'stats',
   'follow-up',
   'audits',
@@ -34,6 +36,7 @@ export const navigation = [
 export type Page = (typeof navigation)[number]
 export const title: Record<Page, string> = {
   queue: 'Work queue',
+  cdi: 'CDI review',
   stats: 'My stats',
   'follow-up': 'Follow-up',
   audits: 'Audits',
@@ -51,7 +54,7 @@ export function allowed(p: Page, u: Staff) {
 type Notice = { text: string; error?: boolean }
 export type TeamInfo = { id: string; label: string; actorId: string; ownerActorId: string; isOwner: boolean }
 type Cloud = { loggedIn: boolean; name?: string; teams: TeamInfo[] }
-export type Screen = { page: Page; id?: string; from?: Page; focus?: string }
+export type Screen = { page: Page; id?: string; from?: Page; focus?: string; timing?: Timing }
 type Workspace = {
   state: State
   actor: Staff
@@ -59,7 +62,7 @@ type Workspace = {
   setYear: (value: number) => void
   screen: Screen
   charts: Chart[]
-  go: (p: Page, id?: string, from?: Page, focus?: string) => void
+  go: (p: Page, id?: string, from?: Page, focus?: string, timing?: Timing) => void
   open: (chart: Chart, focus?: string) => void
   send: (a: Command, message?: string) => Promise<State | undefined>
   notify: (text: string, error?: boolean) => void
@@ -80,7 +83,7 @@ function snapshot() {
   const stored = localStorage.getItem(localKey)
   if (stored) {
     const value = JSON.parse(stored) as State
-    if (value.version === 1) return value
+    if (value.version === 1) return upgrade(value)
   }
   const data = initial()
   localStorage.setItem(localKey, JSON.stringify(data))
@@ -96,6 +99,7 @@ function getScreen(): Screen {
     id,
     from: safe(params.get('from')),
     focus: params.get('focus') || undefined,
+    timing: timings.find((t) => t === params.get('timing')),
   }
 }
 export class ApiFailure extends Error {
@@ -119,6 +123,61 @@ export async function api(path: string, data?: unknown, keepalive = false) {
   return body
 }
 const staffKey = (id?: string) => profiles.find((u) => u.id === id) || profiles[0]
+// A browser may close a tab without delivering pagehide. In the local demo
+// only, the browser can attest that the editing tab has gone away. Older
+// sessions and browsers without Web Locks still use the expiring lease.
+const tabName = (token: string) => localKey + '.tab.' + token
+let localPresence: Promise<boolean> | undefined
+function watchableTab() {
+  if (!navigator.locks) return false
+  return (localPresence ??= new Promise<boolean>((resolve) => {
+    void navigator.locks
+      .request(tabName(sessionToken), () => {
+        resolve(true)
+        // The browser releases this lock when it discards the document.
+        return new Promise<void>(() => {})
+      })
+      .catch(() => resolve(false))
+  }))
+}
+function watchLocalTabs(state: State, update: (state: State) => void) {
+  if (!navigator.locks) return
+  const stop = new AbortController()
+  const { signal } = stop
+  for (const [chart, r] of Object.entries(state.reviews)) {
+    const lock = currentLock(r)
+    if (!lock?.localTab || lock.token === sessionToken) continue
+    void navigator.locks
+      .request(tabName(lock.token), { signal }, () =>
+        navigator.locks.request(localKey, { signal }, () => {
+          const latest = snapshot()
+          const active = latest.reviews[chart] && currentLock(latest.reviews[chart])
+          // A manager may have taken over or the owner may have already
+          // released the chart. Never overwrite a newer lease or decision.
+          if (!active?.localTab || active.by !== lock.by || active.token !== lock.token) {
+            update(latest)
+            return
+          }
+          const released = apply(
+            latest,
+            { type: 'release', chart },
+            {
+              actor: staffKey(lock.by),
+              token: lock.token,
+              now: Date.now(),
+              random: Math.random,
+            },
+          )
+          localStorage.setItem(localKey, JSON.stringify(released))
+          update(released)
+        }),
+      )
+      .catch(() => {
+        /* Cancelled on navigation. The lease also expires independently. */
+      })
+  }
+  return () => stop.abort()
+}
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [scope, setScope] = useState(() => (hosted ? sessionStorage.getItem('aster.team') || '' : ''))
   const [profile, setProfile] = useState(() => staffKey(sessionStorage.getItem(initialKey) || undefined))
@@ -142,6 +201,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const team = cloud.teams.find((t) => t.id === scope)
   const actor = scope ? state.users.find((u) => u.id === team?.actorId) || profile : profile
   const who = actor.id
+  const entering = useRef('')
   const showRef = useRef(scope)
   showRef.current = scope
   const cloudRefresh = useCallback(async () => {
@@ -210,8 +270,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.title = title[screen.page] + ' · Aster CDI'
   }, [screen.page])
+  useEffect(() => {
+    if (!scope) return watchLocalTabs(state, setState)
+  }, [scope, state])
   const go = useCallback(
-    (p: Page, id?: string, from?: Page, focus?: string) => {
+    (p: Page, id?: string, from?: Page, focus?: string, timing?: Timing) => {
       if (!allowed(p, actor)) {
         if (scope) {
           notify('This area requires a manager or administrator.', true)
@@ -223,6 +286,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const q = new URLSearchParams()
       if (from) q.set('from', from)
       if (focus) q.set('focus', focus)
+      if (timing) q.set('timing', timing)
       const hash = '#/' + p + (id ? '/' + id : '') + (q.size ? '?' + q.toString() : '')
       if (window.location.hash === hash) setScreen(getScreen())
       else window.location.hash = hash
@@ -238,6 +302,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     (a: Command, message?: string): Promise<State | undefined> => {
       const work = async () => {
         try {
+          const watch = !scope && a.type === 'acquire' && (await watchableTab())
           const change = () => {
             const saved = snapshot()
             const result = apply(saved, a, {
@@ -246,6 +311,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               now: Date.now(),
               random: Math.random,
             })
+            if (watch && a.type === 'acquire') result.reviews[a.chart].lock!.localTab = true
             localStorage.setItem(localKey, JSON.stringify(result))
             return result
           }
@@ -271,12 +337,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   )
   const charts = useMemo(() => allCharts(state).filter((c) => c.year === year), [state, year])
   function next(from?: string, list = charts) {
+    if (from) {
+      const prior = charts.find((c) => c.id === from)
+      if (prior) list = list.filter((c) => !!c.concurrent === !!prior.concurrent)
+    }
     const i = list.findIndex((c) => c.id === from)
     const ranked = i === -1 ? list : [...list.slice(i + 1), ...list.slice(0, i)]
     const available = ranked.filter((c) => {
       const r = state.reviews[c.id]
       return (
         !currentLock(r) &&
+        !serviceHold(state, c) &&
         canWork(r, actor) &&
         c.id !== from &&
         (actor.role === 'Auditor' ? r.status === 'In audit' : r.status !== 'In audit')
@@ -290,6 +361,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   function choose(u: Staff, p: Page = 'queue') {
     if (scope) return
     sessionStorage.setItem(initialKey, u.id)
+    if (p === 'queue' && u.role === 'CDI Specialist') {
+      setYear(2026)
+      p = 'cdi'
+    }
     setProfile(u)
     toggle(undefined)
     window.location.hash = '#/' + (allowed(p, u) ? p : 'queue')
@@ -298,16 +373,28 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   function switchTeam(id = '') {
     if (id === scope) {
       toggle(undefined)
-      go('queue')
+      go(actor.role === 'CDI Specialist' ? 'cdi' : 'queue')
       return
     }
+    entering.current = id
     sessionStorage.setItem('aster.team', id)
     toggle(undefined)
     showTeam('')
     setScope(id)
     if (!id) setState(snapshot())
-    window.location.hash = '#/queue'
+    window.location.hash = !id && profile.role === 'CDI Specialist' ? '#/cdi' : '#/queue'
   }
+  useEffect(() => {
+    // When joining or changing teams, land on the assigned role's home
+    // page. Reloads and direct links should retain their current chart.
+    if (entering.current && entering.current === currentTeam && team && actor.id === team.actorId) {
+      entering.current = ''
+      if (actor.role === 'CDI Specialist') {
+        setYear(2026)
+        window.location.hash = '#/cdi'
+      }
+    }
+  }, [currentTeam, team, actor.id, actor.role])
   useEffect(() => {
     const releaseOnExit = () => {
       const r = screen.id && screen.page === 'review' ? state.reviews[screen.id] : undefined

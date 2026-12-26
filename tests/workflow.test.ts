@@ -303,13 +303,31 @@ describe('Quality gates and exports', () => {
     h.acquire()
     h.decide('f4', 'Disagree', { reason: 'Condition resolved' })
     h.finish()
-    expect(h.r.status).toBe('Completed')
+    expect(h.r.status).toBe('In audit')
+    expect(h.s.audits[0]).toMatchObject({ source: 'Correction review', assigned: auditor.id })
+    expect(exportable(h.s, 2026).some((m) => m.c.id === ref)).toBe(false)
+    h.use(auditor)
+    h.acquire()
+    h.send({
+      type: 'audit',
+      audit: h.s.audits[0].id,
+      chart: ref,
+      result: 'Passed',
+      feedback: 'Rechecked the revised finding against the signed encounter.',
+      findings: [],
+    })
+    expect(h.r.status).toBe('Audited')
+    expect(h.r.recheck).toBeUndefined()
+    expect(exportable(h.s, 2026).some((m) => m.c.id === ref)).toBe(true)
   })
   test('a manager cannot pass their own completed review', () => {
     const h = harness()
     h.use(manager)
     h.acquire()
+    expect(() => h.decide('f6', 'Yes')).toThrow(/Refer/)
+    h.decide('f6', 'Send to prospective')
     h.finish()
+    expect(h.s.tasks.find((t) => t.chart === ref)?.type).toBe('CDI review')
     h.send({ type: 'startAudit', chart: ref, reason: 'Manual audit' })
     h.acquire()
     const accept = {
@@ -370,6 +388,6 @@ describe('Quality gates and exports', () => {
     h.use(admin)
     h.send({ type: 'reset' })
     expect(h.s.imports).toHaveLength(0)
-    expect(h.s.users).toHaveLength(7)
+    expect(h.s.users).toEqual(profiles)
   })
 })

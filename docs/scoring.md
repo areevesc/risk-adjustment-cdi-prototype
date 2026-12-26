@@ -28,7 +28,7 @@ The demographic, closed, open and total fields support both sums and per-member 
 - Current-year unsupported claims may prompt a prospective question. A disagreement can mark a condition resolved, request clarification or route the exception to audit. Prior-year prospective actions are blocked.
 - Historical evidence is limited to the review year and the three preceding calendar years. An active historical diagnosis, a lab or a medication alone cannot justify a claim addition. Current assessment and documentation are necessary.
 - A later visit cannot establish an earlier service date. Queries remain draft or simulated. A response does not post a diagnosis. Non-payment findings are kept in a separate export list.
-- A returned audit preserves the prior decision snapshot. Compare it in **Notes & history**. Corrected work must be completed again. A signer or contributor cannot pass their own review. Exported work is protected from new edits in this simulation.
+- A returned audit preserves the prior decision snapshot. Compare it in **Notes & history**. Once corrected, a returned completed review goes back for independent review before release. A signer or contributor cannot pass their own review. Exported work is protected from new edits in this simulation.
 
 ## Synthetic measurements
 
@@ -48,6 +48,15 @@ Extract the inner V28 Python archive to its own folder and install the software 
 node scripts/verify-model.mjs /path/to/extracted-v28
 ```
 
-The comparison runs the downloaded CMS transformation independently and checks SCORE_COMMUNITY_NA against the TypeScript implementation. The 266 cases cover the original claims and full diagnosis sets for all 92 training records, specific sex and hierarchy cases, and 72 deterministic combinations across the mapping table. All 266 matched in release testing. This is limited numerical validation of this segment.
+The comparison runs the downloaded CMS transformation independently and checks SCORE_COMMUNITY_NA against the TypeScript implementation. The 266 cases cover the original claims and full diagnosis sets for the 92 claim-reconciliation and feed records, specific sex and hierarchy cases, and 72 deterministic combinations across the mapping table. All 266 matched in release testing. This is limited numerical validation of this segment.
 
-Additional guidance comes from the [FY 2026 official ICD-10-CM coding guidelines](https://www.cms.gov/files/document/fy-2026-icd-10-cm-coding-guidelines.pdf) and the [AHIMA and ACDIS query practice brief](https://ahima.org/media/51ufzhgl/20221212_acdis_practice-brief.pdf). Confirm current governing materials with clinical, coding and compliance leads before operational use.
+## Clinical references and scope
+
+Use the code set applicable to the date of service. The demo uses the [CMS ICD-10-CM files](https://www.cms.gov/medicare/coding-billing/icd-10-codes) for diagnosis names and a separate 2026 V28 model for training calculations. Unbilled encounters are excluded from the RAF and adjustment reports. The December 2026 examples fall within FY 2027.
+
+- [FY 2026 ICD-10-CM coding guidelines](https://www.cms.gov/files/document/fy-2026-icd-10-cm-coding-guidelines.pdf)
+- [FY 2027 ICD-10-CM coding guidelines](https://www.cms.gov/files/document/fy-2027-icd-10-cm-coding-guidelines.pdf), including section IV for outpatient services
+- [AHIMA Outpatient Query Toolkit](https://www.ahima.org/media/nraf0z3c/ahima-outpatient-query-toolkit_axs.pdf), including prospective, concurrent and retrospective workflows
+- [ACDIS and AHIMA query practice guidelines, 2026 update](https://www.acdis.org/resources/acdisahima-guidelines-achieving-compliant-query-practice%E2%80%942026-update)
+
+The roles and routing choices here describe the simulated team. Confirm current requirements with the organization’s coding, clinical and compliance leads before operational use.

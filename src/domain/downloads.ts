@@ -1,5 +1,5 @@
 import { type Chart, type State, fullName, bucketLabels } from './types'
-import { derived, evidence, destination } from './review'
+import { derived, evidence, routeLabel, decisionLabel } from './review'
 import { hccText } from './risk'
 export function saveFile(name: string, data: string, mime: string) {
   const url = URL.createObjectURL(new Blob([data], { type: mime }))
@@ -53,14 +53,14 @@ export function downloadReview(c: Chart, state: State) {
         f.code,
         f.label,
         hccText(f.code, c.sex),
-        bucketLabels[f.bucket],
-        d?.automatic || d?.action || 'Open',
+        c.concurrent ? 'Pre-bill worksheet' : bucketLabels[f.bucket],
+        d?.automatic || decisionLabel(f, d?.action) || 'Open',
         d?.code,
         d?.reason,
         d?.comment,
         d && fullName(state, d.by),
         d?.at,
-        d && !d.automatic ? destination(c, r, d, f) : '',
+        d && !d.automatic ? routeLabel(state, c, d, f) : '',
         evidence(c, f)
           .map((e) => e.doc.date + ' ' + e.doc.title + ' — ' + e.line.text)
           .join('\n'),

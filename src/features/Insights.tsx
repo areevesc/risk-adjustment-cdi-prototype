@@ -3,6 +3,8 @@ import { Download, Info, SlidersHorizontal, X } from 'lucide-react'
 import { useWorkspace } from '../session'
 import {
   dateText,
+  codingTiming,
+  canDocument,
   formatRate,
   fullName,
   bucketLabels,
@@ -38,6 +40,7 @@ import {
 } from '../ui/primitives'
 import { Sheet, Member, distinct } from '../ui/Sheet'
 import { StatsCards, Activity, Donut, type Drill } from './Charts'
+import { CdiActivity } from './CdiActivity'
 import { Exceptions } from './Exceptions'
 import { RiskDetail } from './ReviewDialogs'
 
@@ -112,7 +115,12 @@ function MemberTable({ rows }: { rows: MemberRow[] }) {
         { name: 'Patient', render: (m) => <Member chart={m.c} />, sort: (m) => m.c.name },
         { name: 'Status', render: (m) => <StatusTag status={m.r.status} />, sort: (m) => m.r.status },
         { name: 'Decisions', render: (m) => Object.keys(m.r.decisions).length + ' / ' + m.c.findings.length },
-        { name: 'Total RAF', render: (m) => raf(m.risk.current.total), sort: (m) => m.risk.current.total },
+        { name: 'Timing', render: (m) => codingTiming(m.c), sort: (m) => codingTiming(m.c) },
+        {
+          name: 'Total RAF',
+          render: (m) => (m.c.concurrent ? '—' : raf(m.risk.current.total)),
+          sort: (m) => m.risk.current.total,
+        },
         {
           name: 'Completed',
           render: (m) => (m.reviewed ? dateText(m.reviewed) : '—'),
@@ -324,10 +332,10 @@ function RiskTable({ data }: { data: Metrics }) {
       <Notice>
         {modelDescription}. Closed clinical RAF reflects current claims and staged changes. Open RAF is the
         modeled difference if all remaining opportunities were supported. It includes prospective questions
-        until follow-up closes.
+        until follow-up closes. This view excludes unbilled encounters.
       </Notice>
       <Sheet
-        rows={data.rows}
+        rows={data.rows.filter((m) => !m.c.concurrent)}
         label="Risk by patient"
         compact
         size={8}
@@ -410,6 +418,7 @@ function memberValues(rows: MemberRow[], s: State) {
       'Review seconds',
       'Next visit',
       'Decisions',
+      'Timing',
       'Demographic RAF',
       'Closed clinical RAF',
       'Open RAF',
@@ -430,12 +439,17 @@ function memberValues(rows: MemberRow[], s: State) {
       m.r.spent,
       visit(m.c, m.r),
       Object.keys(m.r.decisions).length,
-      raf(m.risk.current.demographic),
-      raf(m.risk.closed),
-      raf(m.risk.open),
-      raf(m.risk.current.total),
-      raf(m.risk.original.total),
-      raf(m.risk.possible.total),
+      codingTiming(m.c),
+      ...(m.c.concurrent
+        ? Array(6).fill('')
+        : [
+            raf(m.risk.current.demographic),
+            raf(m.risk.closed),
+            raf(m.risk.open),
+            raf(m.risk.current.total),
+            raf(m.risk.original.total),
+            raf(m.risk.possible.total),
+          ]),
     ]),
   ]
 }
@@ -505,6 +519,26 @@ function report(data: Metrics, s: State, year: number, team: boolean) {
 }
 export function Insights({ team = false }: { team?: boolean }) {
   const { actor, state, year, charts, go } = useWorkspace()
+  const [documentation, view] = useState(actor.role === 'CDI Specialist')
+  const cdiOnly = !team && actor.role === 'CDI Specialist'
+  const mode =
+    (team || canDocument(actor)) && !cdiOnly ? (
+      <div className="phase-bar">
+        <div className="phase-tabs" role="group" aria-label="Activity type">
+          <button aria-pressed={!documentation} onClick={() => view(false)}>
+            Coding activity
+          </button>
+          <button aria-pressed={documentation} onClick={() => view(true)}>
+            CDI activity
+          </button>
+        </div>
+        <p>
+          {documentation
+            ? 'Visits, questions and follow-up by CDI reviewer.'
+            : 'Concurrent and retrospective coding. RAF summaries exclude unbilled visits.'}
+        </p>
+      </div>
+    ) : null
   const auditing = !team && actor.role === 'Auditor'
   const tabs = team
     ? ['Team performance', 'RAF summary', 'Provider trends', 'Payers', 'AI agreement', 'Review exceptions']
@@ -535,6 +569,7 @@ export function Insights({ team = false }: { team?: boolean }) {
   const series = timeline(data, year, days)
   const count = Object.values(filters).filter(Boolean).length
   const selected = data.seen.filter((m) => !ai || m.match === (ai === 'match'))
+  if (cdiOnly || (documentation && (team || canDocument(actor)))) return <CdiActivity team={team} mode={mode} />
   return (
     <>
       <PageHead title={team ? 'Team insights' : 'My stats'}>
@@ -550,6 +585,7 @@ export function Insights({ team = false }: { team?: boolean }) {
           Download report
         </Button>
       </PageHead>
+      {mode}
       {count > 0 && (
         <div className="insight-tags">
           {Object.entries(filters).map(

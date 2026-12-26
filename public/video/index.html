@@ -3,21 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#03070d" />
+    <meta name="theme-color" content="#050d19" />
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="Follow a fictional chart through coding, CDI, independent audit and manager review in Aster CDI. Watch or download the six-minute training video."
+      content="Watch or download the Aster CDI training film. Three fictional patients illustrate pre-visit planning, concurrent and retrospective review, coding, audit and team oversight."
     />
-    <title>Aster CDI · Risk adjustment and CDI review</title>
+    <title>Aster CDI · Risk adjustment and CDI walkthrough</title>
     <link rel="icon" href="../aster.webp" />
     <style>
       * {
         box-sizing: border-box;
       }
       html {
-        background: #03070d;
         color-scheme: dark;
+        background: #050d19;
+        color: #f5f9ff;
         font:
           16px -apple-system,
           BlinkMacSystemFont,
@@ -30,68 +31,130 @@
         min-height: 100dvh;
         display: flex;
         flex-direction: column;
-        align-items: center;
         justify-content: center;
+        align-items: center;
         padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
       }
       video {
         display: block;
         width: 100%;
-        max-width: min(1920px, calc((100dvh - 104px) * 16 / 9));
         height: auto;
-        aspect-ratio: 16/9;
-        object-fit: contain;
+        max-width: calc((100vh - 88px) * 9 / 16);
+        max-width: min(
+          1080px,
+          calc((100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16)
+        );
+        aspect-ratio: 9 / 16;
         background: #000;
+        object-fit: contain;
       }
-      .download {
-        display: inline-flex;
-        gap: 0.6rem;
+      .wide video {
+        aspect-ratio: 16 / 9;
+        max-width: calc((100vh - 88px) * 16 / 9);
+        max-width: min(
+          1920px,
+          calc((100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9)
+        );
+      }
+      video:fullscreen {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+      }
+      .controls {
+        display: flex;
         align-items: center;
         justify-content: center;
-        padding: 0.8rem 1.25rem;
+        gap: 12px;
+        margin: 14px auto;
         min-height: 48px;
-        border-radius: 2rem;
-        margin: 1.4rem auto;
+      }
+      a,
+      .picker {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 48px;
+        padding: 0 17px;
+        border-radius: 40px;
+        border: 1px solid #324962;
+        color: #f1f8ff;
+        background: #13253d;
         font-weight: 600;
-        background: #132339;
-        color: #f4f9ff;
-        border: 1px solid #30455d;
+        font-size: 15px;
         text-decoration: none;
         -webkit-tap-highlight-color: transparent;
+        white-space: nowrap;
       }
-      .download:hover,
-      .download:active {
-        background: #203958;
+      a:hover,
+      .picker:hover {
+        background: #223c60;
       }
-      .download:focus-visible {
-        outline: 3px solid #74dafa;
+      a:focus-visible,
+      .picker:focus-within {
+        outline: 3px solid #75e0eb;
         outline-offset: 3px;
       }
-      .download svg {
-        flex-shrink: 0;
-        width: 20px;
-        height: 20px;
-        color: #6cd9f0;
-        stroke: currentColor;
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        stroke-width: 2;
+      .picker {
+        background: transparent;
       }
-      .download span {
-        font-size: 0.875rem;
-        color: #bdd3ed;
+      .picker select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        font-size: 16px;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .picker[hidden] {
+        display: none;
+      }
+      a span {
+        font-size: 13px;
+        color: #c1d5ee;
         font-weight: 400;
       }
-      /* The native controls handle fullscreen. Keep the download just below
-         the frame on a sideways phone so no chart content is covered. */
+      svg {
+        width: 20px;
+        height: 20px;
+        color: #79e5de;
+        fill: none;
+        stroke: currentColor;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        stroke-width: 2;
+      }
+      @media (max-width: 380px) {
+        .controls {
+          gap: 8px;
+        }
+        a,
+        .picker {
+          padding: 0 12px;
+          font-size: 14px;
+          gap: 6px;
+        }
+      }
+      @media (max-width: 345px) {
+        a span {
+          display: none;
+        }
+      }
+      @media (max-width: 290px) {
+        .controls {
+          flex-wrap: wrap;
+        }
+      }
       @media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (hover: none) {
         body {
           padding: 0 0 env(safe-area-inset-bottom);
           background: #000;
         }
-        video {
+        .wide video {
           max-width: none;
+          width: 100%;
           height: 100vh;
           height: 100dvh;
         }
@@ -102,20 +165,42 @@
     <video
       controls
       playsinline
-      preload="metadata"
-      width="1920"
-      height="1080"
-      poster="poster.jpg"
-      src="Aster-CDI.mp4"
-      aria-label="Risk adjustment and CDI review in Aster CDI, 6 minutes 16 seconds"
+      preload="none"
+      width="1080"
+      height="1920"
+      poster="poster.jpg?v=care26"
+      src="Aster-CDI.mp4?v=care26"
+      aria-label="Risk adjustment and CDI. Silent training film with guidance on screen."
     >
-      <track kind="captions" src="english.vtt" srclang="en" label="English" />
+      <track kind="captions" src="english.vtt?v=care26" srclang="en" label="English text" />
+      <track kind="chapters" src="chapters.vtt?v=care26" srclang="en" label="Chapters" />
+      <a href="Aster-CDI.mp4?v=care26">Open the training video</a>
     </video>
-    <a class="download" href="Aster-CDI.mp4" download="Aster-CDI.mp4">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
-      </svg>
-      Download MP4 <span>59 MB</span>
-    </a>
+    <div class="controls">
+      <div class="picker" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 5h12M9 12h12M9 19h12M3 5h.7M3 12h.7M3 19h.7" />
+        </svg>
+        Chapters
+        <select aria-label="Jump to a chapter">
+          <option value="" disabled selected>Jump to a chapter</option>
+          <option value="0" data-chapter="intro">Introduction</option>
+          <option value="8" data-chapter="coding">1. Retrospective coding</option>
+          <option value="136.917" data-chapter="audit">2. Independent audit</option>
+          <option value="161.792" data-chapter="pre-visit">3. Pre-visit planning</option>
+          <option value="204.333" data-chapter="retrospective-cdi">4. Retrospective CDI</option>
+          <option value="245.25" data-chapter="concurrent">5. Concurrent review</option>
+          <option value="333.875" data-chapter="oversight">6. Team oversight</option>
+          <option value="375.833" data-chapter="outcomes">Case outcomes</option>
+        </select>
+      </div>
+      <a class="download" href="Aster-CDI.mp4?v=care26" download="Aster-CDI.mp4">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+        </svg>
+        Download MP4 <span></span>
+      </a>
+    </div>
+    <script src="player.js?v=care26"></script>
   </body>
 </html>

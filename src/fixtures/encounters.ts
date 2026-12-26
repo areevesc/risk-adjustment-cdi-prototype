@@ -58,10 +58,10 @@ const specialist: Record<string, string> = {
 const alternate: Record<string, string> = {
   D: 'Type 2 diabetes with hyperglycemia — Glucose above goal on review of meter and A1c ({a1c}%). Went over insulin administration and updated the basal dosing instructions. Recheck A1c in 12 weeks.',
   A: 'Paroxysmal atrial fibrillation — Two percent burden on ambulatory tracing. Reviewed rate control and stroke prevention. Continue apixaban. Knows to report bleeding.',
-  C: 'COPD — No exacerbations since last review. Observed inhaler use today. Continue tiotropium and keep albuterol available for breakthrough symptoms.',
+  C: 'COPD — Stable without acute exacerbation. Observed inhaler use today. Continue tiotropium and keep albuterol available for breakthrough symptoms.',
   H: 'Chronic diastolic heart failure — Compensated by exam and home weight trend. No change to loop diuretic. Reinforced daily weights and ordered interval electrolytes.',
   K: 'CKD stage 3b — eGFR {gfr3} and stable. Reviewed renal dosing. Avoid NSAIDs. Will repeat labs before next nephrology appointment.',
-  M: 'Recurrent major depression, moderate — PHQ-9 today {phq}, item nine negative. Continue sertraline and current counseling schedule. Check progress in one month.',
+  M: 'Major depressive disorder, recurrent, moderate — PHQ-9 score {phq}, item 9 negative. Continue sertraline and current counseling schedule. Check progress in one month.',
   J: 'Rheumatoid arthritis — No definite synovitis today. Reviewed rheumatology note and surveillance labs. Keep scheduled follow-up.',
   B: 'Type 2 diabetes with diabetic CKD — Reviewed urine albumin and eGFR. Tolerating linagliptin. Continue renal monitoring with nephrology.',
   U: 'Food insecurity — Screen positive. Social work met with the patient and provided local food program contacts today.',
@@ -485,7 +485,7 @@ function noteOfDay(
   const cc = here('Chief complaint').lines[0]
   cc.text =
     i === 0
-      ? 'Follow-up for diabetes and atrial fibrillation. Medication review.'
+      ? 'Follow-up for type 2 diabetes and paroxysmal atrial fibrillation. Medication review.'
       : (complaints[issue] ?? 'Review of recent testing') + '.'
   const [hpi, ...details] = here('History of present illness').lines
   const first =
@@ -495,7 +495,7 @@ function noteOfDay(
       : yearAge + '-year-old ' + name + ' returning to clinic. ' + intervals[i]
   hpi.text = first
   if (!i) {
-    details[0].text = intervals[i] + ' Fasting glucose 160–200. No symptomatic lows.'
+    details[0].text = intervals[i] + ' Fasting glucose 160–200 mg/dL. No symptomatic lows.'
     details[1].text = 'Brief palpitations last week without syncope, chest pain or bleeding.'
     details[2].text = 'Breathing at baseline. No change in cough or sputum.'
     for (const [code, phrase] of [
@@ -507,6 +507,39 @@ function noteOfDay(
       f.evidence.push(hpi.id)
       ;(hpi.mentions ??= []).push({ code, phrase })
     }
+  }
+  if (i === 0) {
+    const hx = c.documents.find((x) => x.kind === 'History')!
+    const item = hx.sections.find((s) => s.title === 'Reconciliation findings')!.lines[0]
+    const signed = line(
+      'weight-history',
+      'Severe obesity resolved after sustained weight loss. Weight stable at this visit.',
+    )
+    here('History of present illness').lines.push(signed)
+    const obesity = c.findings.find((f) => f.code === 'E66.01')!
+    obesity.evidence = [signed.id, item.id, ...obesity.evidence.filter((id) => id !== item.id)]
+    obesity.rationale =
+      'The clinician documents that severe obesity has resolved. Check all eligible visits in the review year before proposing a deletion. BMI alone is insufficient.'
+    const heart = c.findings.find((f) => f.code === 'I50.32')!
+    const symptoms = line(
+      'activity-change',
+      'Breathing at baseline today. She brought an older cardiology medication list that includes furosemide. It is missing from her current pharmacy list. Will reconcile at follow-up.',
+    )
+    details[2].text = symptoms.text
+    heart.evidence.splice(1, 0, details[2].id)
+    heart.rationale =
+      'The prior cardiology assessment and the medication discrepancy warrant review before the next visit. Neither establishes a current diagnosis.'
+  }
+  if (i === 14) {
+    const grief = line(
+      'mood-impression',
+      'Mood symptoms began after a recent loss. My impression today is situational grief without a current major depressive episode.',
+    )
+    here('History of present illness').lines.push(grief)
+    const mood = c.findings.find((f) => f.code === 'F33.1')!
+    mood.evidence.splice(1, 0, grief.id)
+    mood.rationale =
+      'The history and assessment describe different clinical impressions for the same visit. Resolve the discrepancy with the treating clinician. A PHQ-9 score cannot establish a diagnosis.'
   }
   if (i === 9)
     details[1].text =
@@ -533,7 +566,7 @@ function noteOfDay(
         'Paroxysmal atrial fibrillation — Rate controlled. Continue apixaban and metoprolol. Discussed bleeding precautions and cardiology follow-up.'
     if (token === 'M' && i === 0)
       l.text =
-        'Recurrent major depression, moderate — PHQ-9 14. No thoughts of self-harm. Continue sertraline and counseling. Recheck in four weeks.'
+        'Major depressive disorder, recurrent, moderate — PHQ-9 score 14. No thoughts of self-harm. Continue sertraline and counseling. Recheck in four weeks.'
     if (token === 'U' && i === 0)
       l.text =
         'Food insecurity — Reports running short of groceries at month end. Referred to social work for meal assistance.'
@@ -542,9 +575,8 @@ function noteOfDay(
         'Chronic systolic heart failure — Outside summary lists HFrEF, but the treating cardiologist questioned this diagnosis. Requested original imaging before making a change to treatment.'
     const parts = l.text.split(' — ')[1]
     if (parts) {
-      const sentences = parts.split(/(?<=\.)\s/)
-      // Include the assessment or treatment, not only an isolated numeric result.
-      l.excerpt = sentences.slice(0, i === 0 && token === 'D' ? 3 : sentences[0].length < 85 ? 2 : 1).join(' ')
+      // Preserve context when highlighting the assessment, including treatment and follow-up.
+      l.excerpt = parts
     }
   }
   const objective = here('Objective')

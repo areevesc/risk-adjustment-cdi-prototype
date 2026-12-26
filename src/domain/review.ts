@@ -1,3 +1,5 @@
+import { serviceHold } from './tasks'
+import { concurrentCharts, clarifiedChart } from '../fixtures/concurrent'
 import { ageAt, hccs, isHigher } from './risk'
 import {
   type Chart,
@@ -9,17 +11,24 @@ import {
   type Review,
   type Outcome,
   type Staff,
+  type Timing,
+  canCode,
+  codingOnly,
   assignee,
   isFinal,
   canAudit,
   defaultYear,
   management,
+  visit as visitDate,
 } from './types'
 import { baseCharts, chartIndex } from '../fixtures/charts'
 
-export const allCharts = (s: State) => [...s.imports, ...baseCharts]
+export const liveEncounters = (s: State) =>
+  concurrentCharts.map((c) => (s.reviews[c.id]?.clarification ? clarifiedChart(c) : c))
+export const allCharts = (s: State) => [...s.imports, ...baseCharts, ...liveEncounters(s)]
 export function lookup(s: State, id: string) {
-  const c = chartIndex.get(id) ?? s.imports.find((x) => x.id === id)
+  const c =
+    chartIndex.get(id) ?? s.imports.find((x) => x.id === id) ?? liveEncounters(s).find((x) => x.id === id)
   if (!c) throw Error('That chart is no longer available.')
   return c
 }
@@ -30,7 +39,7 @@ export function canEdit(r: Review, person: Staff) {
     !person.disabled &&
     !isFinal(r) &&
     r.status !== 'In audit' &&
-    (management(person) || (person.role === 'CDI Coder' && (!assignee(r) || assignee(r) === person.id)))
+    (management(person) || (canCode(person) && (!assignee(r) || assignee(r) === person.id)))
   )
 }
 export function canWork(r: Review, actor: Staff) {
@@ -69,6 +78,7 @@ export function claimSupport(c: Chart, f: Finding) {
   return f.supported && eligibleDocs(c, f).some((x) => !f.claim || x.doc.date === f.claim.date)
 }
 export function categoryName(f: Finding) {
+  if (f.prebill) return 'Concurrent coding'
   return f.bucket === 'cdi'
     ? f.subtype || 'Recapture'
     : f.bucket === 'delete'
@@ -79,7 +89,11 @@ export function categoryName(f: Finding) {
 }
 // The stored action is shared, but supplemental findings go to the non-payment list.
 export function decisionLabel(f: Finding, action?: Opinion) {
-  return f.program && action === 'Add to claim' ? 'Add to list' : action
+  if (f.prebill && action === 'Add to claim') return 'Assign code'
+  if (f.prebill && action === 'Disagree') return 'Do not code'
+  if (f.bucket === 'cdi' && action === 'Send to prospective') return 'Refer to CDI'
+  if (f.program && action === 'Add to claim') return 'Add to list'
+  return action
 }
 export function actions(f: Finding): Opinion[] {
   if (f.bucket === 'cdi') return ['Yes', 'No', 'Change']
@@ -90,7 +104,8 @@ export const inCohort = (c: Chart) => ageAt(c.dob) >= 65
 const shares = (f: Finding, g: Finding, c: Chart) =>
   g.id !== f.id && (f.code === g.code || hccs(f.code, c.sex).some((n) => hccs(g.code, c.sex).includes(n)))
 export function blocked(c: Chart, f: Finding, action: Opinion) {
-  if (!actions(f).includes(action)) return 'This action does not apply to the current category.'
+  if (!actions(f).includes(action) && !(f.bucket === 'cdi' && action === 'Send to prospective'))
+    return 'This action does not apply to the current category.'
   if (action === 'Send to prospective' && c.year !== defaultYear)
     return 'Prior-year claims cannot be routed to prospective review.'
   if (['Yes', 'Change'].includes(action) && c.year !== defaultYear)
@@ -108,7 +123,10 @@ export function blocked(c: Chart, f: Finding, action: Opinion) {
       return 'Other supporting documentation exists this year. Review the evidence or send to audit.'
   }
   if (action === 'Validate' || action === 'Add to claim') {
-    if (!f.supported) return 'No unambiguous assessment and plan supports this diagnosis.'
+    if (!f.supported)
+      return f.prebill
+        ? 'The note contains conflicting documentation. Seek clarification before coding.'
+        : 'The documentation does not clearly support this diagnosis.'
     if (!claimSupport(c, f))
       return 'Requires a signed, face-to-face note from an eligible provider and service for this date.'
     if (action === 'Add to claim' && f.acute) return 'Acute conditions require claim-specific review.'
@@ -121,7 +139,11 @@ export function mayRetain(c: Chart, r: Review, f: Finding) {
   return f.bucket === 'validated' && !!f.claim && !r.reopened?.includes(f.id) && !blocked(c, f, 'Validate')
 }
 export function independent(r: Review, id: string) {
-  return r.completedBy !== id && !Object.values(r.decisions).some((d) => d.by === id)
+  return (
+    r.completedBy !== id &&
+    !r.contributors?.includes(id) &&
+    !Object.values(r.decisions).some((d) => d.by === id)
+  )
 }
 export function derived(c: Chart, r: Review, threshold: number) {
   const outcomes: Record<string, Outcome> = { ...r.decisions }
@@ -174,9 +196,10 @@ export function canCommit(c: Chart, r: Review, threshold: number) {
 }
 export const disagrees = (f: Finding, d?: Decision) => !!d && d.action !== f.suggestion
 export function destination(c: Chart, r: Review, d: Decision, f?: Finding) {
+  if (d.action === 'Disagree' && d.reason === 'Other') return 'Audits'
+  if (c.concurrent) return d.action === 'Add to claim' ? 'Pre-bill worksheet' : 'Record only'
   if (d.action === 'Delete') return 'Deletions'
   if (d.action === 'Add to claim') return f?.program ? 'Non-payment list' : 'Additions'
-  if (d.action === 'Disagree' && d.reason === 'Other') return 'Audits'
   if (
     c.year === defaultYear &&
     (['Yes', 'Change', 'Send to prospective'].includes(d.action) ||
@@ -185,30 +208,52 @@ export function destination(c: Chart, r: Review, d: Decision, f?: Finding) {
     return (r.nextVisit ?? c.nextVisit) ? 'Provider query' : 'Prospective review'
   return 'Record only'
 }
-export function draftQuery(c: Chart, f: Finding) {
+// User-facing route reflects who is responsible for the next step.
+export function routeLabel(s: State, c: Chart, d: Decision, f: Finding) {
+  const route = destination(c, s.reviews[c.id], d, f)
+  const reviewer = s.users.find((u) => u.id === d.by)
+  if (['Provider query', 'Prospective review'].includes(route)) {
+    if ((reviewer && codingOnly(reviewer)) || (f.bucket === 'cdi' && d.action === 'Send to prospective'))
+      return 'CDI review · ' + (visitDate(c, s.reviews[c.id]) ? 'Pre-visit' : 'Awaiting appointment')
+    return route === 'Provider query' ? 'Pre-visit draft' : 'Awaiting appointment'
+  }
+  return route
+}
+export function draftQuery(c: Chart, f: Finding, timing: Timing = 'Pre-visit') {
   const lines = evidence(c, f)
     .filter(
       (x) =>
         !['Registry', 'MOR', 'Payer', 'Claims'].includes(x.doc.kind) &&
+        (timing === 'Pre-visit' || x.doc.date === c.lastVisit) &&
         (x.doc.kind !== 'Notes' || x.doc.eligibility?.signed),
     )
-    .filter((x, i, all) => all.findIndex((y) => y.doc.id === x.doc.id) === i)
+    .filter((x, i, all) => all.findIndex((y) => y.line.id === x.line.id) === i)
     .slice(0, 3)
   const quotes = lines.map(
     ({ doc, section, line }) =>
-      doc.title +
-      ' · ' +
-      section +
-      ' (' +
-      doc.date +
-      ') — “' +
-      (line.excerpt || line.text.replaceAll(' | ', ' • ')) +
-      '”',
+      doc.title + ' · ' + section + ' (' + doc.date + ') — “' + line.text.replaceAll(' | ', ' • ') + '”',
   )
+  if (c.id === 'chart-2026-14' && timing === 'Retrospective' && f.code === 'F33.1')
+    return [
+      'In the December 8, 2026 note, the history describes situational grief without a current major depressive episode. The assessment lists recurrent major depressive disorder, moderate, with continued sertraline and counseling.',
+      'Based on your assessment of that visit, how would you describe the mood symptoms you evaluated or treated? Please clarify your clinical impression and plan, including if no diagnosis was established or the diagnosis was uncertain.',
+    ].join('\n\n')
+  if (c.id === 'active-renal' && timing === 'Concurrent')
+    return [
+      'The history lists CKD stage 3a. The assessment lists CKD stage 3b. Both entries are in the December 26, 2026 progress note.',
+      'Based on your independent assessment, please clarify the kidney diagnosis and stage, if applicable, for this visit. Please document your assessment and plan, including if the stage cannot be determined.',
+    ].join('\n\n')
+  if (c.id === 'chart-2026-0' && f.code === 'I50.32' && timing === 'Pre-visit')
+    return [
+      'Cardiology documented chronic diastolic heart failure on December 14, 2025. On December 14, 2026, the primary care note describes a discrepancy between the prior cardiology medication list and the current pharmacy list for furosemide.',
+      'At the upcoming visit, please reconcile the medication lists. Based on your independent assessment, what is the current clinical status of the prior cardiac diagnosis, if relevant to care? Please document any assessment and plan, including if the condition is absent, resolved or cannot be determined.',
+    ].join('\n\n')
   return [
-    'Please clarify the clinical significance, if any, of the following information for this encounter.',
+    timing === 'Pre-visit'
+      ? 'For the next visit, if clinically relevant, please review the following information.'
+      : 'Please review the following documentation for the visit on ' + c.lastVisit + '.',
     ...quotes,
-    'Based on your independent assessment, what condition, if any, is being evaluated or managed? Please document the current status and plan, or indicate if a condition is absent, resolved, or cannot be determined.',
+    'Based on your independent assessment, what condition, if any, is being evaluated or managed? Please document the status and plan, including if a condition is absent, resolved or cannot be determined.',
   ].join('\n\n')
 }
 export function suggested(f: Finding, c: Chart) {
@@ -220,12 +265,13 @@ export function exportable(s: State, year: number) {
     .filter((c) => c.year === year)
     .flatMap((c) => {
       const r = s.reviews[c.id]
-      if (!isFinal(r) || s.audits.some((a) => a.chart === c.id && !a.result)) return []
+      if (c.concurrent || !isFinal(r) || s.audits.some((a) => a.chart === c.id && !a.result)) return []
       return c.findings.flatMap((f) => {
         const d = r.decisions[f.id]
         if (!d || !['Delete', 'Add to claim'].includes(d.action) || blocked(c, f, d.action)) return []
         const key = [c.id, f.id, r.completed].join('/')
         const batch = s.batches.find((b) => b.keys.includes(key))
+        if (!batch && serviceHold(s, c)) return []
         return [
           {
             key,

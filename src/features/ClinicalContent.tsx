@@ -59,7 +59,7 @@ function linked(f: Finding, item: Line, p: Props, content: ReactNode) {
   return (
     <button
       className={'linked-text ' + f.bucket}
-      title={'View ' + f.code + ' in condition review'}
+      title={'View ' + (f.code || f.label) + ' in condition review'}
       onClick={() => p.onCondition(f, item.id)}
     >
       {content}

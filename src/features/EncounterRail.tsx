@@ -151,7 +151,10 @@ export function EncounterRail({ chart, doc, pick }: { chart: Chart; doc: Source;
                 visits
                   .filter((d) => d.date.startsWith(year))
                   .map((d) => {
-                    const name = d.encounter?.specialty || d.title
+                    const name =
+                      d.encounter?.service === 'Addendum'
+                        ? 'Signed addendum'
+                        : d.encounter?.specialty || d.title
                     const Icon = name === 'Pulmonology' ? Lungs : (symbol[name] ?? FileText)
                     const issues = d.eligibility ? issueLabels(d) : []
                     return (

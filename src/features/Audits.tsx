@@ -11,7 +11,8 @@ import {
   timeText,
   type Audit,
 } from '../domain/types'
-import { lookup, independent, decisionLabel } from '../domain/review'
+import { serviceHold } from '../domain/tasks'
+import { lookup, independent, decisionLabel, currentLock } from '../domain/review'
 import { downloadCSV } from '../domain/downloads'
 import {
   Button,
@@ -41,6 +42,8 @@ function Sampling({ close }: Close) {
   const completed = charts.filter(
     (c) =>
       state.reviews[c.id].status === 'Completed' &&
+      !currentLock(state.reviews[c.id]) &&
+      !serviceHold(state, c) &&
       !state.batches.some((b) => b.keys.some((k) => k.startsWith(c.id + '/'))),
   )
   const eligible = completed.filter(

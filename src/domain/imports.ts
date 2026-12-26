@@ -1,3 +1,4 @@
+import { diagnosisTitle } from '../domain/terminology'
 import { z } from './schema'
 import { type Chart, type Source, type Kind, type Finding, type State, snapshotDay, defaultYear } from './types'
 import { normalize } from './risk'
@@ -213,7 +214,7 @@ function external(
       bucket: 'cdi',
       subtype: 'Suspect',
       code,
-      label: item.name,
+      label: diagnosisTitle(item.code, item.name),
       suggestion: 'Yes',
       evidence: [line],
       supported: false,

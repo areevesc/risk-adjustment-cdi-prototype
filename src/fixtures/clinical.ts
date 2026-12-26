@@ -45,7 +45,7 @@ export const catalog: Record<string, Clinical> = {
     code: 'I48.0',
     name: 'Paroxysmal atrial fibrillation',
     concern: 'A brief episode of palpitations resolved spontaneously. No presyncope or bleeding.',
-    evaluation: 'Paroxysmal AF remains rate controlled between episodes.',
+    evaluation: 'Paroxysmal atrial fibrillation remains controlled on the current regimen.',
     plan: 'Continue anticoagulation. Reviewed bleeding precautions and cardiology follow-up.',
     specialty: 'Cardiology',
     prior: 'Paroxysmal atrial fibrillation documented on ambulatory monitoring. Stroke prevention discussed.',
@@ -146,7 +146,7 @@ export const catalog: Record<string, Clinical> = {
   },
   B: {
     code: 'E11.22',
-    name: 'Type 2 diabetes with diabetic CKD',
+    name: 'Type 2 diabetes with diabetic chronic kidney disease',
     concern: 'Glucose log reviewed. No recent symptomatic hypoglycemia.',
     evaluation: 'Type 2 diabetes with diabetic chronic kidney disease. Renal trend reviewed with the patient.',
     plan: 'Continue the current regimen and coordinate renal monitoring with nephrology.',
@@ -171,7 +171,7 @@ export const catalog: Record<string, Clinical> = {
   },
   X: {
     code: 'E11.51',
-    name: 'Type 2 diabetes with peripheral angiopathy',
+    name: 'Type 2 diabetes with peripheral angiopathy without gangrene',
     concern: 'Leg discomfort with longer walks is unchanged. No rest pain or tissue loss.',
     evaluation:
       'Peripheral angiopathy related to type 2 diabetes, without gangrene. Pulses diminished distally.',
@@ -203,11 +203,12 @@ export const catalog: Record<string, Clinical> = {
     prior:
       'Morbid obesity attributed to excess energy intake. Patient enrolled in a structured nutrition program.',
     test: 'BMI   {bmi} kg/m²   Weight management clinic measurement',
-    contradiction: 'BMI is 26.1. The clinician documents prior weight loss and no current severe obesity.',
+    contradiction:
+      'History of severe obesity. Following sustained weight loss, severe obesity has resolved. BMI today is 26.1 kg/m².',
   },
   M: {
     code: 'F33.1',
-    name: 'Recurrent major depression, moderate',
+    name: 'Major depressive disorder, recurrent, moderate',
     concern: 'Sleep and motivation have improved, though concentration remains difficult.',
     evaluation:
       'Recurrent major depressive disorder, moderate. PHQ-9 score {phq} with no thoughts of self-harm.',
@@ -233,7 +234,7 @@ export const catalog: Record<string, Clinical> = {
   },
   E: {
     code: 'G40.909',
-    name: 'Epilepsy without status epilepticus',
+    name: 'Epilepsy, not intractable, without status epilepticus',
     concern: 'No interval seizures or medication intolerance reported.',
     evaluation: 'Epilepsy, controlled on monotherapy. No status epilepticus or refractory symptoms.',
     plan: 'Continue levetiracetam and follow neurology precautions.',
@@ -245,7 +246,7 @@ export const catalog: Record<string, Clinical> = {
   },
   L: {
     code: 'K74.60',
-    name: 'Cirrhosis of liver',
+    name: 'Cirrhosis of the liver',
     concern: 'No abdominal distension or recent confusion. Surveillance visit is scheduled.',
     evaluation: 'Compensated cirrhosis. Liver panel and surveillance imaging reviewed.',
     plan: 'Continue hepatology follow-up and repeat liver ultrasound at the recommended interval.',
@@ -256,7 +257,7 @@ export const catalog: Record<string, Clinical> = {
   },
   P: {
     code: 'G20.A1',
-    name: 'Parkinson’s disease without dyskinesia',
+    name: 'Parkinson’s disease without dyskinesia or motor fluctuations',
     concern: 'Tremor is controlled without wearing-off symptoms or recent falls.',
     evaluation: 'Parkinson’s disease without dyskinesia or motor fluctuations. Gait is stable.',
     plan: 'Continue carbidopa-levodopa. Reinforced physical therapy and fall precautions.',
@@ -280,7 +281,7 @@ export const catalog: Record<string, Clinical> = {
   },
   Y: {
     code: 'I69.354',
-    name: 'Left hemiparesis following cerebral infarction',
+    name: 'Left nondominant hemiparesis following cerebral infarction',
     concern: 'Residual left-sided weakness is stable. Uses a cane outside the home.',
     evaluation: 'Persistent left nondominant hemiparesis after ischemic stroke. Strength and gait reassessed.',
     plan: 'Renewed physical therapy and reviewed fall prevention at home.',
@@ -292,7 +293,7 @@ export const catalog: Record<string, Clinical> = {
   },
   V: {
     code: 'H35.3211',
-    name: 'Exudative macular degeneration, right eye',
+    name: 'Exudative age-related macular degeneration with active neovascularization, right eye',
     concern: 'Reports persistent distortion of central vision on the right.',
     evaluation: 'Right exudative age-related macular degeneration with active choroidal neovascularization.',
     plan: 'Reviewed the retinal report. Follow up with ophthalmology for continued intravitreal treatment.',

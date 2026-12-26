@@ -368,7 +368,7 @@ export function claimsTable(c: Chart, claims: Source) {
     },
     {
       title: 'Risk-eligible lines',
-      columns: ['Claim ID', 'CPT', 'ICD-10-CM', 'Diagnosis'],
+      columns: ['Line ID', 'CPT', 'ICD-10-CM', 'Diagnosis'],
       lines: entries.map(([id, , cpt, code, name], index) =>
         clinicalRow(section.lines[index].id, id, cpt, code, name),
       ),

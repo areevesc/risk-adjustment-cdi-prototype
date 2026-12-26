@@ -1,9 +1,36 @@
+import { concurrentCharts } from '../fixtures/concurrent'
 import { baseCharts } from '../fixtures/charts'
 import { profiles, type State, type Review, type Chart, type Audit, type Task } from './types'
 import { draftQuery, suggested, derived } from './review'
 
 export function emptyReview(owner = ''): Review {
   return { owner, status: 'Ready', decisions: {} }
+}
+// Upgrade saved browser demos and D1 snapshots in place without resetting
+// decisions, team membership, existing locks, history or intake packets.
+export function upgrade(state: State) {
+  for (const sample of profiles) {
+    const existing = state.users.find((u) => u.id === sample.id)
+    if (existing?.demo) existing.role = sample.role
+    else if (!existing) state.users.push({ ...sample })
+  }
+  for (const c of concurrentCharts)
+    state.reviews[c.id] ??= emptyReview(
+      c.id === 'active-renal' ? 'marcus' : c.id === 'active-rhythm' ? 'sarah' : '',
+    )
+  for (const t of state.tasks) {
+    if (['Provider query', 'Prospective review'].includes(t.type) && !t.timing) {
+      t.timing = 'Pre-visit'
+      t.associatedReview = true
+    }
+    if (
+      t.owner === 'marcus' &&
+      ['CDI review', 'Provider query', 'Prospective review', 'Scheduling outreach'].includes(t.type) &&
+      !['Closed', 'Cancelled'].includes(t.status)
+    )
+      t.owner = 'maya'
+  }
+  return state
 }
 export function initial(): State {
   const state: State = {
@@ -62,17 +89,19 @@ export function initial(): State {
       for (const f of chosen) {
         if (derived(c, r, 3)[f.id]) continue
         const action =
-          f.bucket === 'cdi' && [41, 47, 54, 62].includes(i)
-            ? 'No'
-            : f.bucket === 'add' && [50, 60].includes(i)
-              ? 'Disagree'
-              : suggested(f, c)
+          f.bucket === 'cdi' && r.owner === 'marcus' && c.year === 2026
+            ? 'Send to prospective'
+            : f.bucket === 'cdi' && [41, 47, 54, 62].includes(i)
+              ? 'No'
+              : f.bucket === 'add' && [50, 60].includes(i)
+                ? 'Disagree'
+                : suggested(f, c)
         if (!action) continue
         r.decisions[f.id] = {
           action,
           by: r.owner,
           at: stamp(c, 10),
-          aiShown: true,
+          aiShown: !(f.bucket === 'cdi' && action === 'Send to prospective'),
           ...(action === 'Delete'
             ? { comment: 'Reviewed the calendar year. No qualifying documentation supports this claim.' }
             : {}),
@@ -110,25 +139,37 @@ export function initial(): State {
       for (const f of c.findings) {
         const d = r.decisions[f.id]
         if (!d || !['Yes', 'Send to prospective', 'Disagree'].includes(d.action) || c.year !== 2026) continue
+        const referral = r.owner === 'marcus'
         const t: Task = {
           id: 'task-' + c.id + '-' + f.id,
-          type: c.nextVisit ? 'Provider query' : 'Prospective review',
+          type: referral ? 'CDI review' : c.nextVisit ? 'Provider query' : 'Prospective review',
+          timing: 'Pre-visit',
+          associatedReview: true,
+          ...(referral
+            ? { requestedBy: r.owner, referral: 'Assess the historical documentation for the next visit.' }
+            : {}),
           summary: f.label,
           chart: c.id,
           finding: f.id,
           code: f.code,
           created: stamp(c, 12),
-          owner: r.owner,
+          owner: referral ? 'maya' : r.owner,
           status: 'Open',
           date: c.nextVisit,
         }
-        if (c.nextVisit) {
+        if (c.nextVisit && !referral) {
           t.body = draftQuery(c, f)
           t.status = i % 2 === 0 ? 'Draft' : 'Queued'
-          if (t.status === 'Queued') t.sentAt = stamp(c, 13)
+          if (t.status === 'Queued') {
+            t.sentAt = stamp(c, 13)
+            t.queuedBy = t.owner
+          }
           if ([43, 60].includes(i)) {
             t.status = i === 60 ? 'Closed' : 'Answered'
             t.sentAt = stamp(c, 13)
+            t.queuedBy = t.owner
+            t.answeredBy = c.provider
+            t.answeredAt = stamp(c, 15)
             t.response =
               'The current record is insufficient to confirm this condition. I will reassess the symptoms at the next encounter.'
             if (t.status === 'Closed') t.closed = stamp(c, 16)
@@ -155,7 +196,7 @@ export function initial(): State {
       state.tasks.push({
         id: 'outreach-' + c.id,
         chart: c.id,
-        owner: r.owner,
+        owner: 'maya',
         status: 'Open',
         type: 'Scheduling outreach',
         summary: 'No upcoming appointment on file. Coordinate a follow-up visit.',
@@ -164,5 +205,5 @@ export function initial(): State {
     }
   })
   state.events.sort((a, b) => b.at.localeCompare(a.at))
-  return state
+  return upgrade(state)
 }

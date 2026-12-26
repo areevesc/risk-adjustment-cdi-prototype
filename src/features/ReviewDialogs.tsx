@@ -1,3 +1,4 @@
+import { diagnosisTerms, selectableCode } from '../domain/terminology'
 import diagnosesPath from '../domain/diagnoses.json?url'
 import { useState, useEffect } from 'react'
 import { CalendarPlus, Check, ChevronRight } from 'lucide-react'
@@ -20,7 +21,7 @@ import {
 import { ageAt, hccText, modelDescription, normalize, raf, scoreReview } from '../domain/risk'
 import {
   decisionLabel,
-  destination,
+  routeLabel,
   mayRetain,
   independent as isIndependent,
   issueLabels,
@@ -85,13 +86,15 @@ export function RiskDetail({ c, close }: Input) {
     </Modal>
   )
 }
-function CodeSearch({
+export function CodeSearch({
   f,
+  date,
   sex,
   value,
   onChange,
 }: {
   f: Finding
+  date: string
   sex: Chart['sex']
   value: string
   onChange: (v: string) => void
@@ -115,7 +118,10 @@ function CodeSearch({
   const phrase = q.toLowerCase().trim()
   const matched = Object.entries(list)
     .filter(
-      ([icd, text]) => icd !== f.code && (icd.includes(normalize(q)) || text.toLowerCase().includes(phrase)),
+      ([icd, text]) =>
+        icd !== f.code &&
+        selectableCode(icd, date) &&
+        (icd.includes(normalize(q)) || diagnosisTerms(icd, text).toLowerCase().includes(phrase)),
     )
     .slice(0, 28)
   return (
@@ -167,14 +173,14 @@ export function DecisionDialog({
   const [code, change] = useState(''),
     [comment, write] = useState(''),
     [confirmed, set] = useState(false)
-  const { state } = useWorkspace()
+  const { state, actor } = useWorkspace()
   const mandatory = action === 'Change' || (action === 'Disagree' && reason === 'Other')
   const valid =
     (!mandatory || comment.trim()) &&
     (action !== 'Change' || code) &&
     (action !== 'Disagree' || reason) &&
     (action !== 'Delete' || confirmed)
-  const route = destination(c, state.reviews[c.id], { action, reason, at: '', by: '', aiShown: false })
+  const route = routeLabel(state, c, { action, reason, at: '', by: actor.id, aiShown: false }, f)
   return (
     <Modal
       title={
@@ -184,7 +190,9 @@ export function DecisionDialog({
             ? 'Change proposed code'
             : action === 'No'
               ? 'Decline prospective review'
-              : 'Disagree with addition'
+              : c.concurrent
+                ? 'Do not code this finding'
+                : 'Disagree with addition'
       }
       onClose={close}
       footer={
@@ -212,7 +220,8 @@ export function DecisionDialog({
     >
       <div className="flow">
         <strong>
-          {f.code} · {f.label}
+          {f.code && f.code + ' · '}
+          {f.label}
         </strong>
         {action === 'Delete' && (
           <>
@@ -258,10 +267,16 @@ export function DecisionDialog({
         {action === 'Change' && (
           <>
             <p className="muted">
-              Choose a mapped alternative for the treating clinician to evaluate. This does not add the code to
-              a claim.
+              Choose an alternative for internal tracking. Questions to the clinician must be neutral and omit
+              billing codes.
             </p>
-            <CodeSearch value={code} onChange={change} f={f} sex={c.sex} />
+            <CodeSearch
+              date={visit(c, state.reviews[c.id]) || c.lastVisit}
+              value={code}
+              onChange={change}
+              f={f}
+              sex={c.sex}
+            />
           </>
         )}
         {action === 'No' && (
@@ -282,7 +297,7 @@ export function DecisionDialog({
               ? 'This chart will go to an auditor for review.'
               : route === 'Record only'
                 ? 'No further action will be created.'
-                : 'At completion this will create a ' + route.toLowerCase() + ' task.'}
+                : 'Follow-up at completion · ' + route}
           </Notice>
         )}
       </div>
@@ -422,7 +437,7 @@ export function FinalizeDialog({
                   <b>{f.code}</b> {f.label}
                   {d && (
                     <small>
-                      {d.automatic || destination(c, r, d, f) + (d.comment ? ' · ' + d.comment : '')}
+                      {d.automatic || routeLabel(state, c, d, f) + (d.comment ? ' · ' + d.comment : '')}
                     </small>
                   )}
                 </span>
@@ -442,8 +457,11 @@ export function FinalizeDialog({
         </div>
         {ready && (
           <Notice>
-            Completion locks this review for coding. Eligible changes enter worklists for follow-up or export.
-            Nothing is sent outside this demo.
+            {r.recheck
+              ? 'The corrected review returns to the auditor. Exports remain on hold until it passes.'
+              : c.concurrent
+                ? 'Assigned codes stay on the pre-bill worksheet. No claim or adjustment file is created.'
+                : 'Completion locks the coding review. Eligible changes enter worklists for follow-up or export. Nothing is sent outside this demo.'}
           </Notice>
         )}
       </div>
@@ -466,7 +484,12 @@ export function AuditDialog({ c, audit, close, done }: Input & { audit: Audit; d
           <Button onClick={close}>Cancel</Button>
           <Button
             variant="primary"
-            disabled={!text.trim() || !result || (result === 'Passed' && !independent)}
+            disabled={
+              !text.trim() ||
+              !result ||
+              (result === 'Passed' && !independent) ||
+              (result === 'Returned' && !!r.completed && !selected.length)
+            }
             onClick={async () => {
               if (
                 result &&
@@ -518,7 +541,8 @@ export function AuditDialog({ c, audit, close, done }: Input & { audit: Audit; d
                       mark(e.target.checked ? [...selected, f.id] : selected.filter((x) => x !== f.id))
                     }
                   />
-                  {f.code} · {f.label}
+                  {f.code && f.code + ' · '}
+                  {f.label}
                 </label>
               ))}
             <small>Unchecked decisions are preserved. The prior review remains in audit history.</small>
@@ -601,7 +625,8 @@ export function HistoryDialog({ c, close, jump }: Input & { jump: (line: string)
                 return (
                   <div className="past-record" key={f.id}>
                     <button className="text-link" onClick={() => jump(f.evidence[0])}>
-                      {f.code} · {f.label}
+                      {f.code && f.code + ' · '}
+                      {f.label}
                     </button>
                     {prev ? (
                       <>

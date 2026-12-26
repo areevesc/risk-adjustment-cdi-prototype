@@ -14,18 +14,36 @@ export const bucketDescriptions: Record<Bucket, string> = {
 }
 export const defaultYear = 2026
 export const snapshotDay = '2026-12-26'
-export const roles = ['CDI Coder', 'Auditor', 'Manager', 'Administrator'] as const
+export const roles = [
+  'CDI Coder',
+  'Risk Adjustment Coder',
+  'CDI Specialist',
+  'Auditor',
+  'Manager',
+  'Administrator',
+] as const
 export type Role = (typeof roles)[number]
 export type Staff = { id: string; name: string; role: Role; disabled?: boolean; demo?: boolean }
 export const profiles: Staff[] = [
   { id: 'sarah', name: 'Sarah Chen', role: 'CDI Coder' },
-  { id: 'marcus', name: 'Marcus Lee', role: 'CDI Coder' },
+  { id: 'marcus', name: 'Marcus Lee', role: 'Risk Adjustment Coder' },
   { id: 'sofia', name: 'Sofia Patel', role: 'CDI Coder' },
   { id: 'jordan', name: 'Jordan Walker', role: 'CDI Coder' },
   { id: 'elena', name: 'Elena Rivera', role: 'Auditor' },
   { id: 'daniel', name: 'Daniel Kim', role: 'Manager' },
   { id: 'ava', name: 'Ava Morgan', role: 'Administrator' },
+  { id: 'maya', name: 'Maya Torres', role: 'CDI Specialist' },
 ].map((s) => ({ ...s, role: s.role as Role, demo: true }))
+export const timings = ['Pre-visit', 'Concurrent', 'Retrospective'] as const
+export type Timing = (typeof timings)[number]
+export const codingTiming = (c: Chart): Timing => (c.concurrent ? 'Concurrent' : 'Retrospective')
+export const canCode = (actor: Staff) =>
+  !actor.disabled && (actor.role === 'Risk Adjustment Coder' || actor.role === 'CDI Coder')
+export const canDocument = (actor: Staff) =>
+  !actor.disabled && (actor.role === 'CDI Specialist' || actor.role === 'CDI Coder')
+export const canPlan = (actor: Staff) => !actor.disabled && (canDocument(actor) || management(actor))
+// Covering a coding queue does not grant CDI authorship.
+export const codingOnly = (actor: Staff) => actor.role === 'Risk Adjustment Coder' || management(actor)
 export const categories = [
   'Notes',
   'Labs',
@@ -87,6 +105,8 @@ export type Opinion = (typeof opinions)[number]
 export type Finding = {
   id: string
   bucket: Bucket
+  prebill?: boolean
+  /** Empty only for an unresolved pre-bill topic. Imported ICD-10-CM findings always have a code. */
   code: string
   label: string
   program?: 'Social needs' | 'Quality exclusion'
@@ -113,6 +133,7 @@ export type Chart = {
   received: string
   documents: Source[]
   findings: Finding[]
+  concurrent?: boolean
 }
 export const reasons = ['Not enough MEAT', 'Condition resolved', 'Conflicting evidence', 'Other'] as const
 export const flagTypes = [
@@ -133,7 +154,7 @@ export type Decision = {
   aiShown: boolean
 }
 export type Outcome = Decision & { automatic?: string }
-export type Lock = { by: string; token: string; expires: number }
+export type Lock = { by: string; token: string; expires: number; timing?: Timing; localTab?: boolean }
 export const statuses = [
   'Ready',
   'In progress',
@@ -158,6 +179,10 @@ export type Review = {
   completedBy?: string
   nextVisit?: string
   reviewedAt?: string
+  recheck?: { auditor: string; findings: string[] }
+  contributors?: string[]
+  documented?: Partial<Record<Timing, { at: string; by: string; date: string; note: string }>>
+  clarification?: { at: string; task: string }
   spent?: number
   bookmarks?: string[]
   notes?: { by: string; at: string; body: string; line?: string }[]
@@ -165,7 +190,7 @@ export type Review = {
 export type Audit = {
   id: string
   chart: string
-  source: 'Escalation' | 'Random sample' | 'Manual' | 'Documentation' | 'Disagreement'
+  source: 'Escalation' | 'Random sample' | 'Manual' | 'Correction review' | 'Documentation' | 'Disagreement'
   assigned?: string
   opened: string
   reason: string
@@ -181,6 +206,7 @@ export type Audit = {
   finding?: string
 }
 export const taskTypes = [
+  'CDI review',
   'Provider query',
   'Prospective review',
   'Scheduling outreach',
@@ -198,6 +224,16 @@ export type Task = {
   owner: string
   created: string
   body?: string
+  timing?: Timing
+  requestedBy?: string
+  referral?: string
+  // Handled outside the coding review. No clinical conclusion or billing action.
+  screened?: { by: string; at: string; result: 'Prepare' | 'Dismiss' | 'Change'; reason: string }
+  associatedReview?: boolean
+  queuedBy?: string
+  answeredBy?: string
+  answeredAt?: string
+  closedBy?: string
   response?: string
   sentAt?: string
   closed?: string

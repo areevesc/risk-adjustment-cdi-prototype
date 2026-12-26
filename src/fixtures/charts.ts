@@ -1,3 +1,4 @@
+import { diagnosisTitle } from '../domain/terminology'
 import {
   buckets,
   dayOffset,
@@ -237,7 +238,7 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
       const f: Finding = {
         id: key,
         code: item.code,
-        label: item.name,
+        label: diagnosisTitle(item.code, item.name),
         bucket,
         program: item.program,
         acute: item.acute,
@@ -260,7 +261,7 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
         const record = add(
           claims,
           'Risk-eligible lines',
-          cid + ' · ' + lastVisit + ' · ' + elig.cpt + ' · ' + item.code + ' · ' + item.name + ' · ' + provider,
+          cid + ' · ' + lastVisit + ' · ' + elig.cpt + ' · ' + item.code + ' · ' + f.label + ' · ' + provider,
         )
         if (g === 1) {
           f.evidence.push(add(history, 'Reconciliation findings', item.contradiction), record)
@@ -354,7 +355,7 @@ function build(spec: string, i: number, year: Chart['year'], feed = false): Char
             'Historical context',
             item.code +
               ' · ' +
-              item.name +
+              f.label +
               ' · Recorded ' +
               historical +
               '. No matching eligible claim in ' +

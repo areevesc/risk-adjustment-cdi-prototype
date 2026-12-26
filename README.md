@@ -1,21 +1,25 @@
 # Aster CDI
 
-[Open the public demo](https://areevesc.github.io/risk-adjustment-cdi-prototype/) · [Watch or download the walkthrough (6:16)](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/) · [Import guide](docs/integrations.md) · [Scoring](docs/scoring.md) · [Design and practice cases](docs/verification.md)
+[Open the public demo](https://areevesc.github.io/risk-adjustment-cdi-prototype/) · [Watch or download the walkthrough](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26) · [Import guide](docs/integrations.md) · [Scoring](docs/scoring.md) · [Design and practice cases](docs/verification.md)
 
-Aster is an interactive Medicare Advantage risk adjustment and clinical documentation integrity training workspace. It includes 64 current-year charts, 16 retrospective charts and 12 authored feed cases. The census is fixed at December 26, 2026 so each decision can be demonstrated against a consistent record.
+Aster is an interactive Medicare Advantage risk adjustment and clinical documentation integrity training workspace. It includes 64 current-year and 16 prior-year claim reviews, three unbilled encounters and 12 authored feed cases. The census is fixed at December 26, 2026 so each decision can be demonstrated against a consistent record.
 
 **For synthetic data only.** Do not use real patient, claim, provider or member information. Suggestions are authored or produced by deterministic rules. No external AI model, live EHR, payer transmission or clinical messaging is connected. Aster has no authorization for protected health information, clinical decision-making, billing or payment submission.
 
 [Start with a primary care note](https://areevesc.github.io/risk-adjustment-cdi-prototype/#/review/chart-2026-0?from=queue) · [Compare two echocardiograms](https://areevesc.github.io/risk-adjustment-cdi-prototype/#/review/chart-2026-9?from=queue) · [Inspect an unsigned note](https://areevesc.github.io/risk-adjustment-cdi-prototype/#/review/chart-2026-12?from=queue)
 
-## Take a five-minute walkthrough
+## Follow the three training cases
 
-1. Open **Margaret Wilson**. Read the primary care visit beside the condition list. Use **Next evidence** to move from the assessment to other sources. Select a highlighted line to return to its finding. Compare dated results in **Labs**, then check medication directions, vitals and claim lines. Open **Review options → Pre-visit brief** to prepare for the upcoming visit.
-2. Open the same record in a second tab. The second reviewer can inspect the chart but cannot change the first reviewer’s decisions. In the first tab, record a decision, pend the chart, then resume in the other tab.
-3. Choose **Send to audit**. Use the profile menu to switch to **Elena Rivera**, open **Audits**, inspect the evidence and resolve the escalation. A return can reopen individual decisions.
-4. Switch to **Sarah Chen**. In **Follow-up**, open a provider question or find unscheduled members under **Outreach**. A newly scheduled visit turns a prospective hold into a draft question.
-5. Switch to **Daniel Kim**. In **Team insights**, filter by payer, inspect the RAF summary or open **Review exceptions** to trace a source issue to a chart. In **Data imports**, try a sample and confirm the import. In **Exports**, inspect a simulated batch.
-6. Switch to **Ava Morgan** for sampling policy, the activity log and demo reset. Reset discards the training data for the current workspace. It requires typed confirmation.
+[Watch the six chapters](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26) or [open the phone MP4](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/Aster-CDI.mp4?v=care26). The silent video shows the role, date, source evidence and reason for each action. It uses fictional records and does not require a sign-in. The player picks a portrait or landscape version to fit the screen.
+
+The combined **CDI Coder** profile from the original design remains available as Sarah Chen. This demonstration also separates responsibilities between a CDI specialist and a risk adjustment coder. Teams can define different responsibilities according to their credentials and local policies.
+
+1. **[Retrospective coding](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26#coding).** As Daniel Kim, assign Margaret Wilson to Marcus Lee. Switch to Marcus. Open the December 14 visit, check the signature and compare the assessment with the billed diagnoses. Review all 2026 visits before proposing deletion of E66.01. The signed note supports adding F33.1. Place Z59.41 on the non-payment list. Select **Refer to CDI** on the historical cardiac finding and confirm the review.
+2. **[Audit](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26#audit).** As Elena Rivera, inspect the completed review. Start an audit if the chart was not already sampled. Compare the evidence and record a disposition. Returning a completed review holds the changes for independent review after correction.
+3. **[Pre-visit planning](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26#pre-visit).** As Maya Torres, open **CDI review → Pre-visit**. Compare Margaret’s prior cardiology assessment and the medication discrepancy. Prepare a neutral reminder for December 29, review the draft, queue it and finish planning. Check **Follow-up** for the outstanding reminder.
+4. **[Retrospective CDI](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26#retrospective-cdi).** Open the December 8 encounter for Sandra Nelson. Compare the history of grief with the assessment of recurrent, moderate major depressive disorder. Ask Dr. Ivy Williams about the original visit. A completed CDI review and an outstanding question can coexist. Coding remains on hold.
+5. **[Concurrent review](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26#concurrent).** As Marcus, open Eleanor Grant from **Work queue → Concurrent**. Request CDI review of the conflicting CKD stages. As Maya, compare the entries, queue the question and choose **Simulate signed addendum**. Check the response against the new signed source and close the query. Marcus can now verify and assign N18.32 on the pre-bill worksheet.
+6. **[Oversight](https://areevesc.github.io/risk-adjustment-cdi-prototype/video/?v=care26#oversight).** Daniel can compare coding and CDI activity in **Team insights** and check separate additions, deletions and non-payment lists. Ava Morgan can inspect the review policy and recorded activity under **Settings**.
 
 Other practice cases include Carol Anderson for repeated HCCs, Betty Washington for hierarchy, Donna Ruiz for an unsigned source and Anita Davis for prior-year restrictions. Use **Help & resources** to open the cases directly.
 
@@ -31,7 +35,7 @@ Other practice cases include Carol Anderson for repeated HCCs, Betty Washington 
 
 The Site also offers the individual demo. **Set up team** opens the team settings. Creating a team makes the signed-in creator its administrator. The Site owner must separately grant Site access to each intended viewer. A team administrator can issue a one-time, role-specific invitation code that expires after 24 hours. Share that code privately. No email is sent. Team access never enables the sample role switcher inside a shared workspace.
 
-Within a team, all members can inspect shared synthetic records. Coder, auditor, manager and administrator actions are authorized on the server. Membership, data and leases use a single revision-checked update. Active leases renew every 40 seconds while the chart is visible and expire after two minutes. Team state refreshes every 15 seconds. A manager can release a lock with a documented reason.
+Within a team, all members can inspect shared synthetic records. CDI, coding, audit, management and administration actions are authorized on the server. Membership, data and leases use a single revision-checked update. Active leases renew every 40 seconds while the chart is visible and expire after two minutes. Team state refreshes every 15 seconds. A manager can release a lock with a documented reason.
 
 ## Run locally
 
@@ -49,17 +53,18 @@ npm run check
 node scripts/write-build-info.verify.mjs
 GITHUB_PAGES=true npm run build
 npx playwright install chromium
+node scripts/verify-player.mjs
 npm run test:e2e
 ```
 
-Browser tests serve the built Pages output in isolated Playwright contexts. Set ASTER_CHROMIUM to a system Chromium path or ASTER_TEST_URL to an authorized deployment. To check the full responsive set and every rendered citation, run the following against the Pages build.
+The player check requires Chromium with H.264 support. It verifies chapter links, timestamps, captions, rotation, range requests and both downloads. Browser tests serve the built Pages output in isolated Playwright contexts. Set ASTER_CHROMIUM to a system Chromium path or ASTER_TEST_URL to an authorized deployment. To check the full responsive set and every rendered citation, run the following against the Pages build.
 
 ```sh
-ASTER_ROUTES=queue,review,follow-up,audits,stats,team,imports,exports,settings,admin,help npm run test:e2e -- --workers=1
+ASTER_ROUTES=queue,queue/concurrent,cdi,cdi/concurrent,cdi/retrospective,review,follow-up,audits,stats,team,imports,exports,settings,admin,help npm run test:e2e -- --workers=1
 ASTER_CORPUS=1 npm run test:e2e -- records.spec.ts --workers=2 --trace off
 ```
 
-The extended check opens the 80 initial records and imports all 12 feed cases. It can take several minutes. The audit and reset tests use disposable browser state.
+The extended check opens the 83 initial records and imports all 12 feed cases. It can take several minutes. The audit and reset tests use disposable browser state.
 
 For the server build, run the following separately. Each build recreates dist.
 
@@ -69,7 +74,7 @@ node scripts/verify-worker.mjs
 node scripts/verify-team-ui.mjs
 ```
 
-The Sites checkout has a private project manifest with the DB binding and no static directory. This public source omits the project identity. The Worker embeds all necessary assets and serves the API on the same origin. Database migrations are under drizzle. The local verification scripts use an in-memory SQLite database. The team browser check also exercises the packaged Worker with five isolated sessions across all four roles, without opening a network connection. The Worker trusts identity headers supplied by the Sites gateway. Do not expose it on an untrusted proxy that lets callers choose those headers.
+The Sites checkout has a private project manifest with the DB binding and no static directory. This public source omits the project identity. The Worker embeds all necessary assets and serves the API on the same origin. Database migrations are under drizzle. The local verification scripts use an in-memory SQLite database. The team browser check also exercises the packaged Worker with seven isolated sessions across six roles, without opening a network connection. The Worker trusts identity headers supplied by the Sites gateway. Do not expose it on an untrusted proxy that lets callers choose those headers.
 
 The GitHub Actions workflow publishes main to Pages with the repository path prefix. The public version.json manifest identifies the deployed commit and Actions run. Route links use URL fragments so browser refresh works on static hosting.
 

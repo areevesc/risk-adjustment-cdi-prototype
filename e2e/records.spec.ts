@@ -1,6 +1,7 @@
 import { test, expect } from './fixture'
 import { button, firstReview, asUser, loadQueue } from './helpers'
 import type { Page } from '@playwright/test'
+import { concurrentCharts } from '../src/fixtures/concurrent'
 import { baseCharts, feedCharts } from '../src/fixtures/charts'
 import { evidence } from '../src/domain/review'
 import type { Chart } from '../src/domain/types'
@@ -126,7 +127,11 @@ test('Eligibility filter exposes the unsigned consult and blocks the associated 
 })
 
 if (process.env.ASTER_CORPUS === '1') {
-  const groups = [...Array.from({ length: 8 }, (_, i) => baseCharts.slice(10 * i, 10 * (i + 1))), feedCharts]
+  const groups = [
+    ...Array.from({ length: 8 }, (_, i) => baseCharts.slice(10 * i, 10 * (i + 1))),
+    feedCharts,
+    concurrentCharts,
+  ]
   for (const [i, charts] of groups.entries()) {
     test('Rendered evidence for ' + charts[0].id + ' through ' + charts.at(-1)!.id, async ({ page: p }) => {
       test.setTimeout(720000)
@@ -170,9 +175,7 @@ async function checkRecord(p: Page, c: Chart) {
       await expect(selected, label).toHaveAttribute('data-line', ref.line.id)
       await expect(row.locator('.evidence-label small'), label).toHaveText(j + 1 + ' of ' + refs.length)
       await expect(selected, label).toBeInViewport()
-      await expect(row.locator('.excerpt'), label).toContainText(
-        ref.line.excerpt || ref.line.text.replaceAll(' | ', ' • '),
-      )
+      await expect(row.locator('.excerpt'), label).toContainText(ref.line.text.replaceAll(' | ', ' • '))
       const shown = await selected.innerText()
       const normalize = (s: string) => s.toLowerCase().replace(/[\s|.]+/g, '')
       expect.soft(normalize(shown), label).toContain(normalize(ref.line.text))

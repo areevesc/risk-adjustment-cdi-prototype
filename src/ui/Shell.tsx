@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CircleHelp,
   ClipboardCheck,
+  ClipboardPlus,
   Download,
   Layers,
   Menu,
@@ -26,6 +27,7 @@ const groups = [
     name: 'Workspace',
     items: [
       ['queue', Layers],
+      ['cdi', ClipboardPlus],
       ['stats', ChartNoAxesColumnIncreasing],
       ['follow-up', MessageSquare],
       ['audits', ClipboardCheck],
@@ -196,7 +198,11 @@ export function Shell({ children }: { children: ReactNode }) {
       )}
       <aside className="sidebar" id="sidebar">
         <div className="logo-row">
-          <button className="home" aria-label="Aster work queue" onClick={() => go('queue')}>
+          <button
+            className="home"
+            aria-label="Aster work queue"
+            onClick={() => go(actor.role === 'CDI Specialist' ? 'cdi' : 'queue')}
+          >
             <Brand />
           </button>
           <Button

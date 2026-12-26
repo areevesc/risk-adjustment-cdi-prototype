@@ -1,3 +1,4 @@
+import { taskLabel } from '../domain/tasks'
 import { useState } from 'react'
 import {
   ArrowUpRight,
@@ -10,7 +11,15 @@ import {
   Plus,
   Send,
 } from 'lucide-react'
-import { useWorkspace } from '../session'
+import {
+  canManageTask as canOwn,
+  taskDate,
+  taskTiming,
+  phaseAvailable,
+  clinicalTask,
+  queryIssue,
+} from '../domain/documentation'
+import { useWorkspace, sessionToken } from '../session'
 import {
   assignee,
   canAudit,
@@ -21,8 +30,8 @@ import {
   visit,
   type Task,
   type Chart,
-  type State,
-  type Staff,
+  canPlan,
+  canDocument,
 } from '../domain/types'
 import { ongoing } from '../domain/workflow'
 import { lookup, currentLock, evidence } from '../domain/review'
@@ -44,25 +53,29 @@ import { ScheduleDialog } from './ReviewDialogs'
 
 const tabs = ['Open tasks', 'Queries', 'Prospective', 'Outreach', 'Closed'] as const
 type View = (typeof tabs)[number]
-function canOwn(s: State, t: Task, u: Staff) {
-  return (
-    management(u) ||
-    t.owner === u.id ||
-    assignee(s.reviews[t.chart]) === u.id ||
-    (!t.owner && u.role === 'CDI Coder')
-  )
-}
 function includes(t: Task, k: View) {
   if (k === 'Closed') return !ongoing(t)
   if (!ongoing(t) || k === 'Outreach') return false
   return (
     k === 'Open tasks' ||
     (k === 'Queries' && t.type === 'Provider query') ||
-    (k === 'Prospective' && t.type === 'Prospective review')
+    (k === 'Prospective' &&
+      ['Prospective review', 'CDI review'].includes(t.type) &&
+      taskTiming(t) === 'Pre-visit')
   )
 }
-function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule: () => void }) {
-  const { open, actor, state, send } = useWorkspace()
+export function EditTask({
+  t,
+  close,
+  schedule,
+  inChart = false,
+}: {
+  t: Task
+  close: () => void
+  schedule: () => void
+  inChart?: boolean
+}) {
+  const { open, actor, state, send, go } = useWorkspace()
   const c = lookup(state, t.chart)
   const r = state.reviews[c.id]
   const [text, write] = useState(t.body || ''),
@@ -71,10 +84,26 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
   const query = t.type === 'Provider query',
     draft = query && ['Open', 'Draft'].includes(t.status),
     answered = t.status === 'Answered'
-  const holder = currentLock(r)
+  const lease = currentLock(r)
+  const holder = lease && !(lease.by === actor.id && lease.token === sessionToken) ? lease : undefined
+  const timing = taskTiming(t)
+  const pre = timing === 'Pre-visit'
+  const date = taskDate(t, c, r)
+  const referral = t.type === 'CDI review'
+  const renal = query && c.id === 'active-renal' && timing === 'Concurrent'
+  const held = r.status === 'In audit' && !(t.screened && pre)
+  const allowed = canOwn(state, t, actor)
+  const issue = query && draft ? queryIssue(text) : ''
+  const launch = () =>
+    inChart
+      ? close()
+      : clinicalTask(t) && phaseAvailable(c, r, timing) && canDocument(actor)
+        ? go('review', c.id, 'cdi', t.finding, timing)
+        : open(c, t.finding)
   const target = c.findings.find((f) => f.id === t.finding)
-  const editable = ongoing(t) && canOwn(state, t, actor) && r.status !== 'In audit' && !holder
-  const hold = ['Prospective review', 'Scheduling outreach'].includes(t.type) && !visit(c, r)
+  const editable = ongoing(t) && allowed && !held && !holder && !referral
+  const hold =
+    ['Prospective review', 'Scheduling outreach', 'CDI review'].includes(t.type) && pre && !visit(c, r)
   const code = t.code
   const [busy, wait] = useState(false)
   async function submit(step: Exclude<Task['status'], 'Open'>) {
@@ -96,11 +125,24 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
   }
   return (
     <Modal
-      title={t.type}
+      title={taskLabel(t)}
       wide
       onClose={close}
       footer={
-        cancel && editable ? (
+        referral && ongoing(t) && allowed && !holder ? (
+          <>
+            <Button onClick={close}>Back</Button>
+            {hold ? (
+              <Button variant="primary" icon={CalendarPlus} onClick={schedule}>
+                Schedule visit
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={launch}>
+                Open CDI review
+              </Button>
+            )}
+          </>
+        ) : cancel && editable ? (
           <>
             <Button onClick={() => cancelling(false)}>Go back</Button>
             <Button variant="danger" disabled={busy || !response.trim()} onClick={() => submit('Cancelled')}>
@@ -109,17 +151,19 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
           </>
         ) : editable ? (
           <>
-            <Button
-              className="left"
-              variant="plain"
-              onClick={() => {
-                enter('')
-                cancelling(true)
-              }}
-            >
-              Cancel task
-            </Button>
-            {hold && actor.role !== 'Auditor' && (
+            {!answered && (
+              <Button
+                className="left"
+                variant="plain"
+                onClick={() => {
+                  enter('')
+                  cancelling(true)
+                }}
+              >
+                Cancel task
+              </Button>
+            )}
+            {hold && canPlan(actor) && (
               <Button variant="primary" icon={CalendarPlus} onClick={schedule}>
                 Schedule visit
               </Button>
@@ -133,11 +177,29 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
                   variant="primary"
                   icon={Send}
                   onClick={() => submit('Queued')}
-                  disabled={busy || text.trim().length < 20 || !visit(c, r)}
+                  disabled={busy || !!issue || !phaseAvailable(c, r, timing) || (pre && date !== visit(c, r))}
                 >
-                  Queue query
+                  {pre && t.screened ? 'Queue for visit' : 'Queue query'}
                 </Button>
               </>
+            ) : renal && !answered ? (
+              <Button
+                disabled={busy}
+                variant="primary"
+                onClick={async () => {
+                  wait(true)
+                  if (
+                    await send(
+                      { type: 'simulateClarification', chart: c.id, task: t.id },
+                      'Signed addendum received from ' + c.provider,
+                    )
+                  )
+                    close()
+                  wait(false)
+                }}
+              >
+                Simulate signed addendum
+              </Button>
             ) : query && !answered ? (
               <Button variant="primary" onClick={() => submit('Answered')} disabled={busy || !response.trim()}>
                 Record response
@@ -168,8 +230,8 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
               {c.memberId} · {c.provider}
             </small>
           </div>
-          <Button className="sm" icon={ArrowUpRight} onClick={() => open(c, t.finding)}>
-            Open chart
+          <Button className="sm" icon={ArrowUpRight} onClick={launch}>
+            {inChart ? 'Return to chart' : 'Open chart'}
           </Button>
         </div>
         <div className="inline">
@@ -184,7 +246,18 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
             {t.summary}
           </b>
           <p className="minor">
-            {c.clinic} · Next visit {dateText(visit(c, r))}
+            {c.clinic} · {clinicalTask(t) ? timing : hold ? 'Next visit' : 'Encounter'} ·{' '}
+            {dateText(clinicalTask(t) || hold ? date : c.lastVisit)}
+          </p>
+          {t.referral && (
+            <p>
+              Referral from {fullName(state, t.requestedBy)} · {t.referral}
+            </p>
+          )}
+          {t.screened && <p>CDI rationale · {t.screened.reason}</p>}
+          <p className="minor">
+            {clinicalTask(t) &&
+              'Internal information. Only the question below is shown to the simulated clinician.'}
           </p>
         </div>
         {target && (
@@ -204,7 +277,7 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
                 <span>{line.text.replaceAll(' | ', ' • ')}</span>
               </div>
             ))}
-            <Button variant="link" onClick={() => open(c, target.id)}>
+            <Button variant="link" onClick={launch}>
               Review in chart
             </Button>
           </details>
@@ -223,12 +296,13 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
                 Next-year visit · New evidence at this appointment cannot substantiate an earlier service date.
               </Notice>
             )}
-            {r.status === 'In audit' && ongoing(t) && (
+            {held && ongoing(t) && (
               <Notice tone="warning">This task is on hold until the chart leaves audit.</Notice>
             )}
             {!canOwn(state, t, actor) && ongoing(t) && (
               <Notice>Read only · This item belongs to {fullName(state, t.owner)}.</Notice>
             )}
+            {draft && editable && issue && <Notice tone="warning">{issue}</Notice>}
             {draft && editable ? (
               <Field label="Provider-facing question">
                 <textarea rows={8} maxLength={4000} value={text} onChange={(e) => write(e.target.value)} />
@@ -260,13 +334,29 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
                   {t.status === 'Cancelled'
                     ? 'Cancellation reason'
                     : query
-                      ? 'Simulated provider response'
+                      ? renal
+                        ? 'Signed addendum · ' + c.provider
+                        : pre
+                          ? 'Simulated planning reply'
+                          : 'Simulated provider response'
                       : 'Resolution'}
                 </h4>
                 <p className="readable">{t.response}</p>
               </div>
             )}
-            {editable && !hold && !draft && !answered && (
+            {editable && renal && !draft && !answered && (
+              <Notice>
+                The simulation will add a fixed, signed clarification from {c.provider} to the original
+                encounter. Reviewers cannot write or edit the addendum.
+              </Notice>
+            )}
+            {editable && query && pre && !draft && !answered && (
+              <Notice>
+                A planning reply is optional. A response before the visit cannot establish a diagnosis for a
+                future or prior encounter.
+              </Notice>
+            )}
+            {editable && !renal && !hold && !draft && !answered && (
               <Field label={query ? 'Simulated provider response' : 'Resolution notes'}>
                 <textarea
                   rows={4}
@@ -291,11 +381,11 @@ function EditTask({ t, close, schedule }: { t: Task; close: () => void; schedule
 }
 
 export function FollowUp() {
-  const { state, year, actor, charts, open, send, go } = useWorkspace()
-  const [view, set] = useState<View>('Open tasks'),
+  const { state, year, actor, charts, open, send, go, screen } = useWorkspace()
+  const [view, set] = useState<View>(screen.id === 'outreach' ? 'Outreach' : 'Open tasks'),
     [query, search] = useState(''),
     [filter, select] = useState('')
-  const [team, scope] = useState(canAudit(actor)),
+  const [team, scope] = useState(canAudit(actor) || actor.role === 'CDI Specialist'),
     [edit, change] = useState(''),
     [visitFor, schedule] = useState<Chart>()
   const mine = (c: Chart) => assignee(state.reviews[c.id]) === actor.id
@@ -306,7 +396,14 @@ export function FollowUp() {
     )
     .sort((a, b) => b.created.localeCompare(a.created))
   const outreach =
-    year === defaultYear ? charts.filter((c) => !visit(c, state.reviews[c.id]) && (team || mine(c))) : []
+    year === defaultYear
+      ? charts.filter(
+          (c) =>
+            !c.concurrent &&
+            !visit(c, state.reviews[c.id]) &&
+            (team || mine(c) || state.tasks.some((t) => t.owner === actor.id && t.chart === c.id)),
+        )
+      : []
   const work = (c: Chart) =>
     state.tasks.find((t) => c.id === t.chart && t.type === 'Scheduling outreach' && ongoing(t))
   const missing = outreach.filter(
@@ -318,7 +415,7 @@ export function FollowUp() {
       matches(
         lookup(state, t.chart),
         query,
-        t.summary + ' ' + t.code + ' ' + t.type + ' ' + fullName(state, t.owner),
+        t.summary + ' ' + (t.code || '') + ' ' + taskLabel(t) + ' ' + fullName(state, t.owner),
       ) &&
       (!filter || filter === t.status),
   )
@@ -350,6 +447,7 @@ export function FollowUp() {
           'Code',
           'Description',
           'Status',
+          'Timing',
           'Visit',
           'Created',
           'Queued',
@@ -359,11 +457,12 @@ export function FollowUp() {
         ...tasks.map((t) => [
           lookup(state, t.chart).memberId,
           fullName(state, t.owner),
-          t.type,
+          taskLabel(t),
           t.code,
           t.summary,
           t.status,
-          visit(lookup(state, t.chart), state.reviews[t.chart]),
+          clinicalTask(t) ? taskTiming(t) : '',
+          clinicalTask(t) ? taskDate(t, lookup(state, t.chart), state.reviews[t.chart]) : '',
           t.created,
           t.sentAt,
           t.response,
@@ -471,7 +570,7 @@ export function FollowUp() {
                         'Chart locked'
                       ) : state.reviews[c.id].status === 'In audit' ? (
                         'In audit'
-                      ) : actor.role === 'Auditor' ? (
+                      ) : !canPlan(actor) ? (
                         'Needed'
                       ) : (
                         <Button
@@ -487,7 +586,7 @@ export function FollowUp() {
                     name: 'Action',
                     className: 'buttons',
                     render: (c) =>
-                      actor.role !== 'Auditor' && !currentLock(state.reviews[c.id]) ? (
+                      canPlan(actor) && !currentLock(state.reviews[c.id]) ? (
                         <Button className="sm" variant="soft" icon={CalendarPlus} onClick={() => schedule(c)}>
                           Schedule
                         </Button>
@@ -528,19 +627,29 @@ export function FollowUp() {
                   className: 'col-title',
                   render: (t) => (
                     <>
-                      <strong>{t.type}</strong>
+                      <strong>{taskLabel(t)}</strong>
                       <small className="subline" title={t.summary}>
                         {t.code ? t.code + ' · ' : ''}
                         {t.summary}
                       </small>
                     </>
                   ),
-                  sort: (t) => t.type,
+                  sort: (t) => taskLabel(t),
                 },
                 {
-                  name: 'Next visit',
-                  render: (t) => dateText(visit(lookup(state, t.chart), state.reviews[t.chart])),
-                  sort: (t) => visit(lookup(state, t.chart), state.reviews[t.chart]) || '9999',
+                  name: 'Review date',
+                  render: (t) =>
+                    clinicalTask(t) ? (
+                      <>
+                        {dateText(taskDate(t, lookup(state, t.chart), state.reviews[t.chart]))}
+                        <small>{taskTiming(t)}</small>
+                      </>
+                    ) : t.type === 'Scheduling outreach' ? (
+                      dateText(visit(lookup(state, t.chart), state.reviews[t.chart]))
+                    ) : (
+                      dateText(lookup(state, t.chart).lastVisit)
+                    ),
+                  sort: (t) => taskDate(t, lookup(state, t.chart), state.reviews[t.chart]) || '9999',
                 },
                 {
                   name: 'Created',
@@ -557,7 +666,9 @@ export function FollowUp() {
                   render: (t) => (
                     <>
                       <StatusTag status={t.status} />
-                      {ongoing(t) && state.reviews[t.chart].status === 'In audit' && <small>Audit hold</small>}
+                      {ongoing(t) &&
+                        state.reviews[t.chart].status === 'In audit' &&
+                        !(t.screened && taskTiming(t) === 'Pre-visit') && <small>Audit hold</small>}
                     </>
                   ),
                   sort: (t) => t.status,

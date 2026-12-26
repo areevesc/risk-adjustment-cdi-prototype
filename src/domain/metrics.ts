@@ -65,7 +65,13 @@ export function summarize(state: State, charts: Chart[], user?: Staff) {
   )
   const passed = graded.filter((m) => m.a.result === 'Passed')
   const tasks = rows.flatMap((m) => m.tasks)
-  const queries = tasks.filter((t) => t.type === 'Provider query' && t.sentAt)
+  const queries = tasks.filter(
+    (t) =>
+      t.type === 'Provider query' &&
+      t.sentAt &&
+      t.status !== 'Cancelled' &&
+      (!user || (t.queuedBy || t.owner) === user.id),
+  )
   return {
     rows,
     finished,
@@ -85,7 +91,8 @@ export type Metrics = ReturnType<typeof summarize>
 export type MemberRow = Metrics['rows'][number]
 export type DecisionRow = Metrics['decisions'][number]
 export function rafTotals(rows: MemberRow[]) {
-  const totals = rows.reduce(
+  const billed = rows.filter((m) => !m.c.concurrent)
+  const totals = billed.reduce(
     (t, { risk }) => ({
       original: t.original + risk.original.total,
       demographic: t.demographic + risk.current.demographic,
@@ -99,7 +106,7 @@ export function rafTotals(rows: MemberRow[]) {
   return Object.entries(totals).map(([key, value]) => ({
     key,
     value,
-    average: rows.length ? value / rows.length : 0,
+    average: billed.length ? value / billed.length : 0,
   }))
 }
 export function groupRows(data: Metrics, by: 'provider' | 'reviewer' | 'payer', s: State) {
@@ -115,7 +122,9 @@ export function groupRows(data: Metrics, by: 'provider' | 'reviewer' | 'payer', 
     const reviewed = reviews.length
     const ai = data.seen.filter((d) => (by === 'reviewer' ? d.d.by === key : memberIds.has(d.c.id)))
     const matches = ai.filter((a) => a.match).length
-    const queries = data.queries.filter((t) => memberIds.has(t.chart))
+    const queries = data.queries.filter((t) =>
+      by === 'reviewer' ? (t.queuedBy || t.owner) === key : memberIds.has(t.chart),
+    )
     const answered = queries.filter((t) => t.status === 'Closed' || t.status === 'Answered').length
     const audit = data.graded.filter((m) => memberIds.has(m.c.id))
     const pass = audit.filter((m) => m.a.result === 'Passed').length

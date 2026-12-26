@@ -28,7 +28,7 @@ export function exceptions(rows: MemberRow[], s: State, now = Date.now()) {
     if (r.status === 'Returned')
       add('Returned for correction', r.note || 'Review auditor feedback.', r.reopened?.[0])
     if (r.status === 'Pended') add('Pended review', r.note || 'Review the pending chart.')
-    if (c.year === defaultYear && !visit(c, r)) {
+    if (!c.concurrent && c.year === defaultYear && !visit(c, r)) {
       const query = row.tasks.find(
         (t) => t.type === 'Prospective review' && ['Open', 'Draft'].includes(t.status),
       )

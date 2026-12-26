@@ -13,6 +13,7 @@ import {
 import { useWorkspace, hosted } from '../session'
 import {
   buckets,
+  canCode,
   bucketLabels,
   bucketDescriptions,
   assignee,
@@ -27,6 +28,8 @@ import {
   dateText,
   snapshotDay,
 } from '../domain/types'
+import { serviceHold } from '../domain/tasks'
+import { diagnosisTerms } from '../domain/terminology'
 import { currentLock, canEdit } from '../domain/review'
 import {
   Button,
@@ -171,7 +174,9 @@ function FilterDialog({
   onClose: () => void
   apply: (f: Filters) => void
 }) {
-  const { state, charts } = useWorkspace()
+  const { state, charts: all, screen } = useWorkspace()
+  const concurrent = screen.id === 'concurrent'
+  const charts = all.filter((c) => !!c.concurrent === concurrent)
   const [f, set] = useState(initial)
   const fields: [keyof Filters, string, (string | [string, string])[]][] = [
     ['payer', 'Payer', distinct(charts.map((c) => c.payer))],
@@ -180,11 +185,13 @@ function FilterDialog({
       'Reviewer',
       [
         ['none', 'Unassigned'],
-        ...state.users.filter((u) => !u.disabled).map((u) => [u.id, u.name] as [string, string]),
+        ...state.users
+          .filter((u) => !u.disabled && (canCode(u) || management(u)))
+          .map((u) => [u.id, u.name] as [string, string]),
       ],
     ],
     ['schedule', 'Next visit', ['Scheduled', 'Not scheduled']],
-    ['status', 'Status', [...statuses]],
+    ['status', 'Status', [...statuses, 'CDI hold']],
     ['clinic', 'Clinic', distinct(charts.map((c) => c.clinic))],
     ['provider', 'Provider', distinct(charts.map((c) => c.provider))],
     ['bucket', 'Findings', buckets.map((b) => [b, bucketLabels[b]])],
@@ -210,22 +217,24 @@ function FilterDialog({
       }
     >
       <div className="fields">
-        {fields.map(([key, label, options]) => (
-          <Field key={key} label={label}>
-            <Select value={String(f[key])} onChange={(e) => set({ ...f, [key]: e.target.value })}>
-              <option value="">All</option>
-              {options.map((o) =>
-                typeof o === 'string' ? (
-                  <option key={o}>{o}</option>
-                ) : (
-                  <option key={o[0]} value={o[0]}>
-                    {o[1]}
-                  </option>
-                ),
-              )}
-            </Select>
-          </Field>
-        ))}
+        {fields
+          .filter(([k]) => !concurrent || !['schedule', 'bucket'].includes(k))
+          .map(([key, label, options]) => (
+            <Field key={key} label={label}>
+              <Select value={String(f[key])} onChange={(e) => set({ ...f, [key]: e.target.value })}>
+                <option value="">All</option>
+                {options.map((o) =>
+                  typeof o === 'string' ? (
+                    <option key={o}>{o}</option>
+                  ) : (
+                    <option key={o[0]} value={o[0]}>
+                      {o[1]}
+                    </option>
+                  ),
+                )}
+              </Select>
+            </Field>
+          ))}
         <label className="bookmark-check">
           <input type="checkbox" checked={f.saved} onChange={(e) => set({ ...f, saved: e.target.checked })} />
           Bookmarked only
@@ -239,7 +248,7 @@ function Assign({ items, onClose }: { items: string[]; onClose: () => void }) {
   const [owner, setOwner] = useState(''),
     [cover, setCover] = useState(false)
   const eligible = state.users.filter(
-    (u) => !u.disabled && (!scope || !u.demo) && (u.role === 'CDI Coder' || management(u)),
+    (u) => !u.disabled && (!scope || !u.demo) && (canCode(u) || management(u)),
   )
   return (
     <Modal
@@ -287,8 +296,10 @@ function Assign({ items, onClose }: { items: string[]; onClose: () => void }) {
   )
 }
 export function Queue() {
-  const { charts, year, actor, state, open, send, next, notify, scope, go, cloud } = useWorkspace()
-  const key = scope + actor.id
+  const { charts: all, year, actor, state, open, send, next, notify, scope, go, cloud, screen } = useWorkspace()
+  const concurrent = screen.id === 'concurrent' && year === 2026
+  const charts = useMemo(() => all.filter((c) => !!c.concurrent === concurrent), [all, concurrent])
+  const key = scope + actor.id + (concurrent ? '.concurrent' : '')
   const [v, change] = useState(() => load(year, key))
   const [modal, set] = useState<'' | 'filters' | 'info' | 'assign'>('')
   const [selected, select] = useState<string[]>([])
@@ -329,7 +340,14 @@ export function Queue() {
         const q = search.trim().toLowerCase()
         if (
           q &&
-          ![c.name, c.memberId, c.dob, c.provider, c.payer, ...c.findings.map((f) => f.code)]
+          ![
+            c.name,
+            c.memberId,
+            c.dob,
+            c.provider,
+            c.payer,
+            ...c.findings.map((f) => diagnosisTerms(f.code, f.label)),
+          ]
             .join(' ')
             .toLowerCase()
             .includes(q)
@@ -340,13 +358,13 @@ export function Queue() {
           (!f.owner || (assignee(r) || 'none') === f.owner) &&
           (!f.clinic || c.clinic === f.clinic) &&
           (!f.provider || c.provider === f.provider) &&
-          (!f.status || r.status === f.status) &&
+          (!f.status || (serviceHold(state, c) ? 'CDI hold' : r.status) === f.status) &&
           (!f.saved || r.bookmarks?.includes(actor.id)) &&
           (!f.schedule || !!visit(c, r) === (f.schedule === 'Scheduled')) &&
           (!f.source || state.imports.includes(c) === (f.source === 'Imported')) &&
           (!f.assignment ||
             (f.assignment === 'Available to me'
-              ? canEdit(r, actor) && !lock
+              ? canEdit(r, actor) && !lock && !serviceHold(state, c)
               : f.assignment === 'Locked'
                 ? lock
                 : !!r.cover))
@@ -363,9 +381,14 @@ export function Queue() {
       case 'Payer':
         return c.payer
       case 'Status':
-        return r.status
+        return serviceHold(state, c) ? 'CDI hold' : r.status
+      case 'Visit date':
       case 'Last visit':
         return c.lastVisit
+      case 'Provider':
+        return c.provider
+      case 'Visit time':
+        return c.documents.find((d) => d.id === 'note')?.encounter?.time.padStart(8, '0') || ''
       case 'Next visit':
         return visit(c, r) || '9999'
       case 'Reviewer':
@@ -408,15 +431,40 @@ export function Queue() {
             {selecting ? 'Cancel' : 'Assign'}
           </Button>
         )}
-        <Button variant="primary" icon={SkipForward} onClick={openNext}>
-          Next chart
-        </Button>
+        {actor.role === 'CDI Specialist' ? (
+          <Button variant="primary" onClick={() => go('cdi')}>
+            Open CDI review
+          </Button>
+        ) : (
+          <Button variant="primary" icon={SkipForward} onClick={openNext}>
+            Next chart
+          </Button>
+        )}
       </PageHead>
-      <BucketSummary
-        records={filtered}
-        filter={f.bucket}
-        set={(b) => update({ filters: { ...f, bucket: f.bucket === b ? '' : b } })}
-      />
+      <div className="phase-bar">
+        <div className="phase-tabs" role="group" aria-label="Coding workflow">
+          <button aria-pressed={!concurrent} onClick={() => go('queue')}>
+            Retrospective <span>{all.filter((c) => !c.concurrent).length}</span>
+          </button>
+          {year === 2026 && (
+            <button aria-pressed={concurrent} onClick={() => go('queue', 'concurrent')}>
+              Concurrent <span>{all.filter((c) => c.concurrent).length}</span>
+            </button>
+          )}
+        </div>
+        <p>
+          {concurrent
+            ? 'Open encounters · Review signed notes before billing.'
+            : 'Completed encounters · Reconcile documentation with submitted claims.'}
+        </p>
+      </div>
+      {!concurrent && (
+        <BucketSummary
+          records={filtered}
+          filter={f.bucket}
+          set={(b) => update({ filters: { ...f, bucket: f.bucket === b ? '' : b } })}
+        />
+      )}
       <section className="panel queue" aria-label="Patient work queue">
         <div className="q-toolbar">
           <Tabs
@@ -426,7 +474,11 @@ export function Queue() {
             onChange={(t) => (t === 'My stats' ? go('stats') : update({ tab: t }))}
           />
           <div className="q-tools">
-            <SearchBox value={search} onChange={(search) => update({ search })} />
+            <SearchBox
+              value={search}
+              onChange={(search) => update({ search })}
+              placeholder="Patient, ID or diagnosis"
+            />
             <Button icon={SlidersHorizontal} onClick={() => set('filters')}>
               Filters{activeFilters.length > 0 && ' (' + activeFilters.length + ')'}
             </Button>
@@ -491,30 +543,34 @@ export function Queue() {
         >
           <div className="q-header q-grid" role="row">
             <span role="columnheader" aria-label="Bookmark" />
-            {['Patient', 'Payer', management(actor) ? 'Reviewer' : 'Last visit', 'Next visit', 'Status'].map(
-              (k) => (
-                <div
-                  key={k}
-                  role="columnheader"
-                  aria-sort={sort === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}
-                >
-                  <SortLabel
-                    name={k}
-                    sort={sort}
-                    dir={dir}
-                    click={(key) =>
-                      update({
-                        sort: sort === key && dir === -1 ? '' : key,
-                        dir: sort === key && dir === 1 ? -1 : 1,
-                      })
-                    }
-                  />
-                </div>
-              ),
-            )}
+            {[
+              'Patient',
+              'Payer',
+              management(actor) ? 'Reviewer' : concurrent ? 'Provider' : 'Last visit',
+              concurrent ? 'Visit time' : 'Next visit',
+              'Status',
+            ].map((k) => (
+              <div
+                key={k}
+                role="columnheader"
+                aria-sort={sort === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'}
+              >
+                <SortLabel
+                  name={k}
+                  sort={sort}
+                  dir={dir}
+                  click={(key) =>
+                    update({
+                      sort: sort === key && dir === -1 ? '' : key,
+                      dir: sort === key && dir === 1 ? -1 : 1,
+                    })
+                  }
+                />
+              </div>
+            ))}
             <div role="columnheader">
               <button className="findings-help" onClick={() => set('info')}>
-                Findings <Info size={15} />
+                {concurrent ? 'Coding review' : 'Findings'} <Info size={15} />
               </button>
             </div>
             <span role="columnheader" aria-label="Open" />
@@ -573,12 +629,16 @@ export function Queue() {
                       {fullName(state, assignee(r))}
                       {r.cover ? ' *' : ''}
                     </span>
+                  ) : concurrent ? (
+                    c.provider
                   ) : (
                     dateText(c.lastVisit)
                   )}
                 </div>
-                <div role="cell" className={'visit ' + (!d && year === 2026 ? 'missing' : '')}>
-                  {year === 2025 ? (
+                <div role="cell" className={'visit ' + (!concurrent && !d && year === 2026 ? 'missing' : '')}>
+                  {concurrent ? (
+                    <span>{c.documents.find((d) => d.id === 'note')?.encounter?.time}</span>
+                  ) : year === 2025 ? (
                     '—'
                   ) : d ? (
                     <>
@@ -607,11 +667,21 @@ export function Queue() {
                       Locked
                     </span>
                   ) : (
-                    <StatusTag status={r.status} />
+                    <StatusTag status={serviceHold(state, c) ? 'CDI hold' : r.status} />
                   )}
                 </div>
                 <div role="cell" className="q-finds">
-                  <Findings chart={c} />
+                  {concurrent ? (
+                    <span className={'tag' + (!c.findings[0].supported ? ' caution' : '')}>
+                      {!c.findings[0].supported
+                        ? 'Clarify documentation'
+                        : r.clarification
+                          ? 'Signed addendum'
+                          : 'Signed note'}
+                    </span>
+                  ) : (
+                    <Findings chart={c} />
+                  )}
                 </div>
                 <div role="cell" className="row-arrow">
                   <ChevronRight size={17} />
